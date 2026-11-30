@@ -22,7 +22,7 @@
     "productName": "The Getaway Route",
     "copyright": "MIT License",
     "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["index.html", "css/**", "js/**", "electron/**", "package.json"],
+    "files": ["index.html", "css/**", "js/**", "assets/**", "electron/**", "package.json"],
     "win": {
       "target": [{ "target": "portable", "arch": ["x64"] }],
       "icon": "build/icon.png"
