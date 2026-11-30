@@ -2,7 +2,7 @@
 
 A PSY475 escape-room puzzle built on the **task-switching paradigm**. Players track a fleeing suspect through a maze on a retro "route tracer" console, and are repeatedly interrupted, at unpredictable moments, by an **Evidence-ID Audit**. The maze freezes during every audit. Each correct answer prints one digit of the case code. At the exit the suspect leaves a symbol, which players decode with the on-screen **Old Case Key** to get the final digit and close the case.
 
-Styled in **Cassette Futurism**: beige plastic housings, a green-phosphor CRT, chunky keys, indicator lamps, and amber readouts, with a detective/case-file theme.
+Styled in **Cassette Futurism**: beige plastic housings, a green-phosphor CRT, chunky keys, indicator lamps, and amber readouts, with a detective/case-file theme. The surfaces use real photographed materials (scratched ABS plastic, dark textured plastic, an aged paper card, a wooden desk; CC0 from ambientCG) and period typefaces (VT323 for the terminal screen, Michroma for the nameplates, Share Tech Mono for readouts; SIL OFL). See `assets/LICENSES.md`.
 
 ## Download and run
 
@@ -115,6 +115,7 @@ js/audit.js              Audit question generator
 js/route.js              Route-error tracker (wall hits, doubling back)
 js/charts.js             SVG charts for the Case Closed screen
 js/tasks.js              Human check, verification code and colour-word interrupts
+assets/                  Textures and fonts (all free licences, listed in assets/LICENSES.md)
 js/symbols.js            SVG glyphs for the Old Case Key
 js/sound.js              Synthesized sound effects (Web Audio)
 js/settings.js           Facilitator setup panel (gear button, saved per computer)
@@ -148,7 +149,7 @@ To build locally (needs Node.js): `npm install`, then `npm run dist:win` (on Win
 
 ## Changelog
 
-- **v1.2.0 (in progress)** Three new interrupt kinds besides the numpad: human check (tick box + tile grid), distorted verification code, and colour word (Stroop), mixed by `taskMix`, each with its own clock and explanation after a miss; practice now shows one of each. Maze branching 0.75 and route-error limit 6 by default. The exit is far more obvious: an opening in the outer wall, rolling beacon rings, a bright cell and a big EXIT / LOCKED EXIT plate outside the maze (the entrance gets an IN plate). Messages moved to the strip under the screen so they never cover the maze. The middle-value rule gets 4 extra seconds.
+- **v1.2.0 (in progress)** Real CC0 textures and OFL period typefaces replace the drawn-in look (same cassette-futurism palette). Three new interrupt kinds besides the numpad: human check (tick box + tile grid), distorted verification code, and colour word (Stroop), mixed by `taskMix`, each with its own clock and explanation after a miss; practice now shows one of each. Maze branching 0.75 and route-error limit 6 by default. The exit is far more obvious: an opening in the outer wall, rolling beacon rings, a bright cell and a big EXIT / LOCKED EXIT plate outside the maze (the entrance gets an IN plate). Messages moved to the strip under the screen so they never cover the maze. The middle-value rule gets 4 extra seconds.
 - **v1.1.0** Release of everything since v1.0.1, plus: maze branching raised to 0.8 (more dead ends), and the case timer is driven by the game clock so it never stalls.
 - **v1.0.7** Each leg is harder: the maze grows 15% per leg and audits show one more exhibit per leg (5, 6, 7), both adjustable in setup. Esc pauses the game: the maze is hidden and the audit clock, case timer and leg times stop.
 - **v1.0.6** Code review. Fixed: the case timer on the side panel stayed at 00:00, and the audit countdown bar could stop drawing (both used the same internal name, so each overwrote the other). The setup panel now pauses the case timer and leg times too. Cleanup: one audit record feeds the stats and charts (removed duplicate counters), the fixed-code check lives in one place, unused sounds removed, and duplicate style rules merged. Case Closed shows "audits correct: X of Y".

@@ -1,3 +1,6 @@
+@font-face { font-family: "VT323"; src: url("../assets/fonts/VT323-Regular.ttf") format("truetype"); font-display: block; }
+@font-face { font-family: "Michroma"; src: url("../assets/fonts/Michroma-Regular.ttf") format("truetype"); font-display: block; }
+@font-face { font-family: "Share Tech Mono"; src: url("../assets/fonts/ShareTechMono-Regular.ttf") format("truetype"); font-display: block; }
 /* THE GETAWAY ROUTE — Cassette Futurism detective console */
 :root {
   --plastic: #ddd3bd;
@@ -17,8 +20,11 @@
   --amber: #ffb450;
   --red: #ff5a40;
   --ink: #2b241d;
-  --mono: "Consolas", "Lucida Console", "Courier New", monospace;
+  --mono: "Share Tech Mono", "Consolas", "Lucida Console", monospace;
   --label: "Bahnschrift", "Arial Narrow", "Segoe UI", sans-serif;
+  /* period typefaces, bundled in assets/fonts (SIL OFL) */
+  --display: "Michroma", "Bahnschrift", sans-serif;   /* wide 70s grotesque for nameplates */
+  --crt: "VT323", "Share Tech Mono", monospace;        /* DEC-terminal phosphor text */
 }
 
 * { box-sizing: border-box; }
@@ -580,3 +586,61 @@ textarea.set-input { width: 100%; resize: vertical; font-size: 12px; }
 .task-area.resolved .tk-opt.answer { opacity: 1; box-shadow: 0 0 0 3px #3dbf6a; }
 .set-dict { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; font-family: var(--mono); font-size: 12px; }
 .set-dict .set-input.num { width: 58px; }
+
+/* ================= MATERIALS (real textures, CC0, see assets/LICENSES.md) ================= */
+body {
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(255, 190, 120, 0.10), rgba(0, 0, 0, 0.55) 75%),
+    url("../assets/textures/wood-desk.jpg") center / 700px;
+}
+/* beige ABS housing: the scratched-plastic photo multiplied into the beige gradient */
+.console, .crt-housing, .panel, .audit-device, .settings-device, .exhibit, .key, .tk-opt, .tk-checkbox {
+  background-image: var(--surface, none), url("../assets/textures/plastic-light.jpg");
+  background-blend-mode: multiply;
+  background-size: auto, 420px;
+}
+.console { --surface: linear-gradient(180deg, var(--plastic-hi), var(--plastic) 12%, var(--plastic) 85%, var(--plastic-lo)); }
+.crt-housing { --surface: linear-gradient(180deg, var(--plastic-lo), var(--plastic) 30%); }
+.panel { --surface: linear-gradient(180deg, var(--plastic), var(--plastic-lo)); }
+.audit-device, .settings-device { --surface: linear-gradient(180deg, var(--plastic-hi), var(--plastic)); }
+.exhibit { --surface: linear-gradient(#f6efdc, #f6efdc); }
+.key, .tk-opt, .tk-checkbox { --surface: linear-gradient(180deg, #f4eedf, #d2c7ad); background-size: auto, 260px; }
+.key.orange { --surface: linear-gradient(180deg, #f08a4e, var(--orange)); }
+.key.mustard { --surface: linear-gradient(180deg, #f2c464, var(--mustard)); }
+/* dark textured plastic: nameplate strip and screen bezel */
+.top-strip, .crt-bezel, .audit-head, .settings-head {
+  background-image: linear-gradient(180deg, rgba(70, 60, 50, 0.55), rgba(20, 16, 12, 0.75)), url("../assets/textures/plastic-dark.jpg");
+  background-blend-mode: normal;
+  background-size: auto, 300px;
+}
+/* the Old Case Key is a real paper card */
+.casekey {
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 21px, rgba(90, 140, 190, 0.22) 21px 22px),
+    linear-gradient(rgba(239, 227, 195, 0.55), rgba(239, 227, 195, 0.55)),
+    url("../assets/textures/paper.jpg");
+  background-size: auto, auto, 360px;
+}
+
+/* ================= TYPE ================= */
+.brand-title, .panel-label, .crt-label-top > span:first-child, .audit-head, .settings-head, .term-title, .stamp,
+.tk-title, .rule-label, .reg-leg, .lamp-wrap label { font-family: var(--display); }
+.brand-title { font-size: 16px; letter-spacing: 3px; }
+.panel-label { font-size: 9.5px; letter-spacing: 2px; }
+.audit-head { font-size: 13px; letter-spacing: 3px; }
+.term-title { letter-spacing: 4px; font-size: clamp(24px, 3.2vw, 38px); }
+.stamp { letter-spacing: 4px; }
+.lamp-wrap label { font-size: 8px; letter-spacing: 1px; }
+/* phosphor screens use the terminal face (it runs small, so sizes go up) */
+.term, .audit-feedback, .crt-status, .final-feedback, .code-display, .cd-box, .closed-term .stats, .term kbd { font-family: var(--crt); }
+.term { font-size: 19px; line-height: 1.35; }
+.audit-feedback { font-size: 18px; letter-spacing: 1.5px; }
+.audit-feedback .why, .coach { font-size: 15px; }
+.crt-status { font-size: 15px; }
+.cd-row .cd-box { font-size: 30px; }
+.closed-grid .stats td { font-size: 15px; }
+.exhibit .digit, .reg-digit, .tk-input { font-family: var(--crt); }
+.exhibit .digit { font-size: 70px; line-height: 1; }
+.exhibits.many .exhibit .digit { font-size: 60px; }
+.exhibits.lots .exhibit .digit { font-size: 48px; }
+.reg-digit { font-size: 36px; }
