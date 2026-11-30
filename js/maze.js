@@ -80,7 +80,7 @@ const api = (function () {
         if (nx >= w || ny >= h || !(cells[y][x] & d.bit)) continue;
         for (const [a, b] of [[{ x, y }, { x: nx, y: ny }], [{ x: nx, y: ny }, { x, y }]]) {
           const L2 = fromS.dist[a.y][a.x] + 1 + fromE.dist[b.y][b.x];
-          if (L2 < 0.9 * L || L2 > 1.3 * L) continue;
+          if (L2 < 0.9 * L || L2 > 1.15 * L) continue;
           const first = pathTo(fromS.parent, start, a.x, a.y);
           const second = pathTo(fromE.parent, exit, b.x, b.y);
           const firstSet = new Set(first.map((c) => key(c.x, c.y)));
@@ -101,16 +101,100 @@ const api = (function () {
     return { routes: [main, pick.route] };
   }
 
+  // A one-cell dead end hanging off a junction is spotted and dismissed at a glance.
+  // Re-hang it on a neighbouring dead end instead: that decoy gets one cell longer and
+  // the junction disappears. Moving a leaf keeps the maze a tree.
+  function mergeStubs(cells, w, h, rnd) {
+    const open = (x, y) => DIRS.filter((d) => !(cells[y][x] & d.bit));
+    const order = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) order.push([x, y, rnd()]);
+    order.sort((a, b) => a[2] - b[2]);
+    for (const [x, y] of order) {
+      const o = open(x, y);
+      if (o.length !== 1) continue;
+      const p = o[0], px = x + p.dx, py = y + p.dy;
+      if (open(px, py).length < 3) continue; // only stubs right off a junction
+      const targets = DIRS.filter((d) => {
+        const nx = x + d.dx, ny = y + d.dy;
+        return d !== p && nx >= 0 && ny >= 0 && nx < w && ny < h && open(nx, ny).length === 1;
+      });
+      if (!targets.length) continue;
+      const d = targets[Math.floor(rnd() * targets.length)];
+      cells[y][x] |= p.bit; cells[py][px] |= p.opp;
+      cells[y][x] &= ~d.bit; cells[y + d.dy][x + d.dx] &= ~d.opp;
+    }
+  }
+
+  // How hard the route is to spot by eye (higher = less obvious):
+  //   winding   route length / straight-line (Manhattan) distance between the ends
+  //   deep      decoy branches off the routes at least 6 cells deep
+  //   lures     decoys that lead 4+ cells closer to the exit before dead-ending
+  //   stubs     share of decoys only 1-2 cells deep (dismissed at a glance)
+  //   straight  share of cells that are a straight corridor piece
+  function deception(m) {
+    const { w, h, cells, exit } = m;
+    const onRoute = new Set();
+    m.routes.forEach((r) => r.forEach((c) => onRoute.add(key(c.x, c.y))));
+    const manh = Math.abs(m.start.x - exit.x) + Math.abs(m.start.y - exit.y) || 1;
+    const toExit = (x, y) => Math.abs(x - exit.x) + Math.abs(y - exit.y);
+    let branches = 0, deep = 0, lures = 0, stubs = 0, straight = 0;
+    m.routes.forEach((r) => r.forEach((c) => {
+      for (const d of DIRS) {
+        if (cells[c.y][c.x] & d.bit) continue;
+        const nx = c.x + d.dx, ny = c.y + d.dy;
+        if (onRoute.has(key(nx, ny))) continue;
+        branches++;
+        let depth = 0, closest = Infinity;
+        const stack = [[nx, ny, c.x, c.y, 1]];
+        while (stack.length) {
+          const [x, y, px, py, k] = stack.pop();
+          depth = Math.max(depth, k);
+          closest = Math.min(closest, toExit(x, y));
+          for (const e of DIRS) {
+            if (cells[y][x] & e.bit) continue;
+            const qx = x + e.dx, qy = y + e.dy;
+            if ((qx === px && qy === py) || onRoute.has(key(qx, qy))) continue;
+            stack.push([qx, qy, x, y, k + 1]);
+          }
+        }
+        if (depth >= 6) deep++;
+        if (depth <= 2) stubs++;
+        if (depth >= 4 && closest <= toExit(c.x, c.y) - 4) lures++;
+      }
+    }));
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const c = cells[y][x];
+      if (((c & (N | S)) === 0 && (c & (E | W)) === (E | W)) || ((c & (E | W)) === 0 && (c & (N | S)) === (N | S))) straight++;
+    }
+    const winding = (m.routes[0].length - 1) / manh;
+    const stubShare = branches ? stubs / branches : 0, straightShare = straight / (w * h);
+    return { winding, deep, lures, stubShare, straightShare,
+      score: winding + 0.04 * deep + 0.04 * lures - 1.5 * stubShare - 2 * straightShare };
+  }
+
   // Growing-tree generator. branching 0 = recursive backtracker (long corridors),
-  // higher = more junctions and dead ends.
-  function generate(w, h, branching, rng) {
-    const rnd = rng || Math.random;
+  // higher = more junctions and dead ends. The carver prefers to turn rather than run
+  // straight, one-cell stubs are folded into longer decoys, and `candidates` mazes are
+  // built and the least obvious one (by deception score) is kept.
+  function generate(w, h, branching, rng, candidates) {
+    const n = Math.max(1, candidates | 0 || 1);
+    let best = null;
+    for (let i = 0; i < n; i++) {
+      const m = generateOne(w, h, branching, rng || Math.random);
+      m.deception = deception(m);
+      if (!best || m.deception.score > best.deception.score) best = m;
+    }
+    return best;
+  }
+
+  function generateOne(w, h, branching, rnd) {
     const cells = [];
     for (let y = 0; y < h; y++) {
       cells.push([]);
       for (let x = 0; x < w; x++) cells[y].push(N | E | S | W);
     }
     const seen = cells.map((r) => r.map(() => false));
+    const came = cells.map((r) => r.map(() => null)); // direction the carver entered each cell
     const sx = Math.floor(rnd() * w), sy = Math.floor(rnd() * h);
     const active = [[sx, sy]];
     seen[sy][sx] = true;
@@ -122,13 +206,17 @@ const api = (function () {
         return nx >= 0 && ny >= 0 && nx < w && ny < h && !seen[ny][nx];
       });
       if (!options.length) { active.splice(idx, 1); continue; }
-      const d = options[Math.floor(rnd() * options.length)];
+      // keep turning: going straight on only when there is no other way
+      const turns = options.length > 1 ? options.filter((k) => k !== came[y][x]) : options;
+      const d = turns[Math.floor(rnd() * turns.length)];
       const nx = x + d.dx, ny = y + d.dy;
+      came[ny][nx] = d;
       cells[y][x] &= ~d.bit;
       cells[ny][nx] &= ~d.opp;
       seen[ny][nx] = true;
       active.push([nx, ny]);
     }
+    mergeStubs(cells, w, h, rnd);
     const { start, exit, side } = pickEnds(cells, w, h, rnd);
     const { routes } = addSecondRoute(cells, w, h, start, exit, rnd);
     const lengths = routes.map((r) => r.length - 1);
@@ -291,7 +379,7 @@ const api = (function () {
     }
   }
 
-  return { generate, canMove, draw, bfs, N, E, S, W, DIRS };
+  return { generate, deception, canMove, draw, bfs, N, E, S, W, DIRS };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 else root.GR_MAZE = api;

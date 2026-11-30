@@ -24,6 +24,10 @@ window.GETAWAY_CONFIG = {
   mazeHeight: 25,
   // 0..1. Higher = more branches and dead ends (harder). 0 = long winding corridors.
   mazeBranching: 0.75,
+  // How many mazes to build for each leg, keeping the one whose route is hardest to
+  // spot by eye (longest winding route, long decoy branches, few one-cell stubs).
+  // 1 = take the first maze built.
+  mazeCandidates: 30,
   // Each later leg's maze is this much bigger in both directions (0.15 = 15% per leg).
   // With 31 x 25: leg 1 = 31 x 25, leg 2 = 36 x 29, leg 3 = 41 x 33. 0 = same size.
   mazeGrowthPerLeg: 0.15,

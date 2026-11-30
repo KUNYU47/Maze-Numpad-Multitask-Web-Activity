@@ -34,6 +34,7 @@
     { key: "mazeHeight", label: "Maze height (cells)", type: "int", min: 5, max: 40 },
     { key: "mazeGrowthPerLeg", label: "Maze growth per leg (0.15 = 15% bigger each leg)", type: "num", min: 0, max: 1, step: 0.05 },
     { key: "mazeBranching", label: "Branching (0 = long corridors, 1 = many dead ends)", type: "num", min: 0, max: 1, step: 0.05 },
+    { key: "mazeCandidates", label: "Mazes tried per leg, hardest kept (1 = no search)", type: "int", min: 1, max: 80 },
     { key: "routeErrorLimit", label: "Route errors before the maze scrambles (0 = off)", type: "int", min: 0, max: 50 },
     { key: "penalizeWallHits", label: "Wall hits count as route errors", type: "bool" },
     { key: "penalizeBacktracking", label: "Doubling back counts as a route error", type: "bool" },

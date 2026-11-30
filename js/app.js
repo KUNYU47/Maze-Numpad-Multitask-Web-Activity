@@ -172,7 +172,7 @@
 
   function startRoundMaze() {
     const [w, h] = mazeSizeFor(S.round);
-    S.maze = window.GR_MAZE.generate(w, h, Math.min(1, Math.max(0, +CFG.mazeBranching || 0)));
+    S.maze = window.GR_MAZE.generate(w, h, Math.min(1, Math.max(0, +CFG.mazeBranching || 0)), null, CFG.mazeCandidates);
     S.pos = { ...S.maze.start };
     S.trail = [{ ...S.maze.start }];
     S.sinceAudit = 0;

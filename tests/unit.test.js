@@ -443,3 +443,20 @@ test("plate glimpse: the answer is the digit at the asked position", () => {
     assert.ok(TASKS.check(t, t.answer) && !TASKS.check(t, (t.answer + 1) % 10) && !TASKS.check(t, null));
   }
 });
+
+test("maze search keeps a less obvious maze: longer winding route, fewer stubs, still two similar routes", () => {
+  const avg = (cands) => {
+    let wind = 0, stubs = 0;
+    for (let i = 0; i < 12; i++) {
+      const m = MAZE.generate(31, 25, 0.75, seeded(1000 + i), cands);
+      assert.equal(m.routes.length, 2, "two routes");
+      const [a, b] = m.routes.map((r) => r.length - 1);
+      assert.ok(Math.min(a, b) >= 0.86 * Math.max(a, b), `routes of similar length (${a}, ${b})`);
+      wind += m.deception.winding / 12; stubs += m.deception.stubShare / 12;
+    }
+    return { wind, stubs };
+  };
+  const one = avg(1), searched = avg(20);
+  assert.ok(searched.wind > one.wind * 1.3, `searched route winds more (${searched.wind.toFixed(2)} vs ${one.wind.toFixed(2)})`);
+  assert.ok(one.stubs < 0.45, `stub folding leaves few one-cell stubs (${one.stubs.toFixed(2)})`);
+});
