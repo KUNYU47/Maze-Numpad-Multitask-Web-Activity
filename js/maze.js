@@ -135,6 +135,53 @@ const api = (function () {
     return { w, h, cells, start, exit, side, routes, pathLength: Math.min(...lengths) };
   }
 
+  // Which outer edge a boundary cell is on (prefers the edge facing away from `other`).
+  function edgeOf(maze, cell, other) {
+    const sides = [];
+    if (cell.x === 0) sides.push("left");
+    if (cell.x === maze.w - 1) sides.push("right");
+    if (cell.y === 0) sides.push("top");
+    if (cell.y === maze.h - 1) sides.push("bottom");
+    if (sides.length <= 1) return sides[0] || "left";
+    const away = { left: other.x - cell.x, right: cell.x - other.x, top: other.y - cell.y, bottom: cell.y - other.y };
+    return sides.sort((a, b) => away[b] - away[a])[0];
+  }
+
+  // A label plate just outside the maze edge with an arrow pointing at the opening.
+  function drawFlag(ctx, cx, cy, cs, side, text, color, ink, scale, dpr) {
+    const dir = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1] }[side];
+    const fs = Math.max(15 * dpr, cs * 0.9) * scale;
+    ctx.font = "bold " + Math.round(fs) + "px Consolas, monospace";
+    const tw = ctx.measureText(text).width + fs * 0.8, th = fs * 1.35;
+    // arrow from the plate to the opening
+    const ax = cx + dir[0] * cs * 0.55, ay = cy + dir[1] * cs * 0.55;
+    const bx = cx + dir[0] * cs * 1.25, by = cy + dir[1] * cs * 1.25;
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = Math.max(2, cs * 0.14);
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ax, ay); ctx.stroke();
+    const hx = -dir[0], hy = -dir[1], s = cs * 0.32;
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(ax - hx * s - hy * s, ay - hy * s - hx * s);
+    ctx.lineTo(ax - hx * s + hy * s, ay - hy * s + hx * s);
+    ctx.closePath(); ctx.fill();
+    // plate, kept inside the canvas
+    let px = bx + dir[0] * (tw / 2) - tw / 2, py = by + dir[1] * (th / 2) - th / 2;
+    if (dir[0] === 0) py = by + (dir[1] > 0 ? 0 : -th);
+    if (dir[1] === 0) px = bx + (dir[0] > 0 ? 0 : -tw);
+    if (side === "left" || side === "right") { // vertical edges: stack the plate above/below if it would leave the screen
+      if (px < 2) px = 2;
+      if (px + tw > ctx.canvas.width - 2) px = ctx.canvas.width - 2 - tw;
+    }
+    py = Math.max(2, Math.min(ctx.canvas.height - th - 2, py));
+    px = Math.max(2, Math.min(ctx.canvas.width - tw - 2, px));
+    ctx.shadowColor = color; ctx.shadowBlur = 16 * dpr;
+    ctx.fillRect(px, py, tw, th);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = ink;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(text, px + tw / 2, py + th / 2 + 1);
+  }
+
   function canMove(maze, x, y, dx, dy) {
     const d = DIRS.find((k) => k.dx === dx && k.dy === dy);
     return !(maze.cells[y][x] & d.bit);
@@ -146,8 +193,9 @@ const api = (function () {
     const W_ = canvas.width, H_ = canvas.height;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W_, H_);
-    const pad = 14 * dpr;
-    const cs = Math.floor(Math.min((W_ - pad * 2) / maze.w, (H_ - pad * 2) / maze.h));
+    // Leave about two cells of room around the maze for the IN / EXIT markers.
+    const pad = 10 * dpr;
+    const cs = Math.floor(Math.min((W_ - pad * 2) / (maze.w + 4), (H_ - pad * 2) / (maze.h + 4)));
     const ox = Math.floor((W_ - cs * maze.w) / 2);
     const oy = Math.floor((H_ - cs * maze.h) / 2);
     const frozen = state.frozen;
@@ -167,20 +215,29 @@ const api = (function () {
       ctx.beginPath(); ctx.moveTo(ox, oy + i * cs); ctx.lineTo(ox + cs * maze.w, oy + i * cs); ctx.stroke();
     }
 
-    // exit cell
-    const ex = ox + maze.exit.x * cs, ey = oy + maze.exit.y * cs;
+    // ---- EXIT: beacon rings, bright cell, an opening in the outer wall and a big
+    // flag outside the maze pointing at it. Red while sealed, white-green when open.
     const sealed = state.exitSealed;
-    const pulse = 0.5 + 0.5 * Math.sin(t / 250);
-    ctx.fillStyle = sealed ? "rgba(255,70,50," + (0.18 + 0.2 * pulse) + ")" : "rgba(125,255,160," + (0.2 + 0.25 * pulse) + ")";
-    ctx.fillRect(ex + 2, ey + 2, cs - 4, cs - 4);
-    ctx.fillStyle = sealed ? "#ff6a50" : "#c8ffd8";
-    ctx.font = "bold " + Math.floor(cs * 0.3) + "px Consolas, monospace";
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(sealed ? "LOCK" : "EXIT", ex + cs / 2, ey + cs / 2);
-
-    // start cell label
-    ctx.fillStyle = "rgba(125,255,160,0.35)";
-    ctx.fillText("IN", ox + maze.start.x * cs + cs / 2, oy + maze.start.y * cs + cs / 2);
+    const exitSide = edgeOf(maze, maze.exit, maze.start);
+    const startSide = edgeOf(maze, maze.start, maze.exit);
+    const ecx = ox + maze.exit.x * cs + cs / 2, ecy = oy + maze.exit.y * cs + cs / 2;
+    const rgb = sealed ? "255,70,50" : "200,255,215";
+    const pulse = 0.5 + 0.5 * Math.sin(t / 180);
+    for (let k = 0; k < 3; k++) {            // radar rings rolling outward
+      const ph = ((t / 1400) + k / 3) % 1;
+      ctx.strokeStyle = "rgba(" + rgb + "," + (0.75 * (1 - ph)) + ")";
+      ctx.lineWidth = Math.max(2, cs * 0.12);
+      ctx.beginPath(); ctx.arc(ecx, ecy, cs * (0.6 + 5.5 * ph), 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.shadowColor = "rgba(" + rgb + ",1)";
+    ctx.shadowBlur = 24 * dpr;
+    ctx.fillStyle = "rgba(" + rgb + "," + (0.55 + 0.4 * pulse) + ")";
+    ctx.fillRect(ecx - cs / 2 + 1, ecy - cs / 2 + 1, cs - 2, cs - 2);
+    ctx.shadowBlur = 0;
+    drawFlag(ctx, ecx, ecy, cs, exitSide, sealed ? "LOCKED EXIT" : "EXIT", sealed ? "#ff5a40" : "#eaffef", sealed ? "#3a0a05" : "#06120b", 1 + 0.08 * pulse, dpr);
+    // ---- IN: a calmer flag at the entrance
+    const scx = ox + maze.start.x * cs + cs / 2, scy = oy + maze.start.y * cs + cs / 2;
+    drawFlag(ctx, scx, scy, cs, startSide, "IN", "rgba(125,255,160,0.55)", "#06120b", 1, dpr);
 
     // trail
     if (state.trail.length > 1) {
@@ -208,10 +265,12 @@ const api = (function () {
       for (let x = 0; x < maze.w; x++) {
         const c = maze.cells[y][x];
         const x0 = ox + x * cs, y0 = oy + y * cs, x1 = x0 + cs, y1 = y0 + cs;
-        if (c & N) { ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); }
-        if (c & W) { ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); }
-        if (y === maze.h - 1 && c & S) { ctx.moveTo(x0, y1); ctx.lineTo(x1, y1); }
-        if (x === maze.w - 1 && c & E) { ctx.moveTo(x1, y0); ctx.lineTo(x1, y1); }
+        // the outer wall has an opening at the entrance and the exit
+        const open = (side) => (x === maze.exit.x && y === maze.exit.y && exitSide === side) || (x === maze.start.x && y === maze.start.y && startSide === side);
+        if (c & N && !(y === 0 && open("top"))) { ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); }
+        if (c & W && !(x === 0 && open("left"))) { ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); }
+        if (y === maze.h - 1 && c & S && !open("bottom")) { ctx.moveTo(x0, y1); ctx.lineTo(x1, y1); }
+        if (x === maze.w - 1 && c & E && !open("right")) { ctx.moveTo(x1, y0); ctx.lineTo(x1, y1); }
       }
     }
     ctx.stroke();

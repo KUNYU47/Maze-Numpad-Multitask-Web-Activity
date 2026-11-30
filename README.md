@@ -26,7 +26,7 @@ A full mission takes about 5 minutes.
 3. Without warning, an **Evidence-ID Audit** pops up and the maze freezes. Five exhibit digits are shown with a rule, for example *the highest digit*, *the right-most odd digit*, or *the digit that appears twice*. Type the answer on the top-row digits or the numpad (NumLock on or off), or click the on-screen keypad.
    - **Correct:** the digit is printed into the **Code Register** and the maze unfreezes. Audits **keep coming until you reach the exit**. Once a leg's 4 slots are full, each new correct answer **overwrites the oldest slot** (A01, then A02, ...). A blinking orange bar marks the slot that will be overwritten next, and the audit says which slot it will replace. The code is whatever the register shows when you reach the exit.
    - **Wrong, or out of time:** each audit has a **6-second clock** (draining bar). A wrong answer or running out of time is a **strike**, then a new audit. **Three strikes restart the current leg** (new maze, that leg's register row cleared, strikes back to 0). Earlier legs' digits and marks are kept, and the case timer keeps running. Strikes count per leg.
-4. **Route errors.** Each one sets off an alarm: the screen glitches, the console shakes, the maze walls flash red and a loud static alarm sounds. Hitting a wall (once per key press, holding a key doesn't count again) or doubling back along your route (once per retreat, however many steps) is a route error, shown on the **Route Errors** meter. At 10 errors the trail is lost: the maze for that leg **scrambles** into a new one and you restart from `IN`. Audit digits you've earned are kept.
+4. **Route errors.** Each one sets off an alarm: the screen glitches, the console shakes, the maze walls flash red and a loud static alarm sounds. Hitting a wall (once per key press, holding a key doesn't count again) or doubling back along your route (once per retreat, however many steps) is a route error, shown on the **Route Errors** meter. At 6 errors the trail is lost: the maze for that leg **scrambles** into a new one and you restart from `IN`. Audit digits you've earned are kept.
 5. Audits are **evenly paced but unpredictable**: after each audit, the next one comes after a fresh random gap of 8 to 16 seconds of maze time. There is no slow start and no build-up, yet players can never tell exactly when the next one is coming.
 6. The exit stays **sealed (LOCK)** until the leg's 4 slots have been filled once. If you reach it early, the remaining audits come **back to back** (a 0.3 s pause between them) so you can finish the leg quickly.
 7. The mission has **three legs** (three mazes), and **each leg is harder**: the maze is 15% bigger in each direction (31×25, then 36×29, then 41×33) and each audit shows one more exhibit (5, then 6, then 7). At each exit the suspect leaves a **mark** (symbol), which is logged in the register.
@@ -51,15 +51,16 @@ Rules are dealt like a **deck of cards**: each of the 8 rules is used once befor
 | `fixedCode` | `null` | `null` = new random code every run. Or set a fixed code of the right length, e.g. `"4719238065"`. |
 | `mazeWidth` / `mazeHeight` | `31` / `19` | Maze size in cells. |
 | `mazeGrowthPerLeg` | `0.15` | Each later leg's maze is this much bigger in both directions. `0` = same size. |
-| `mazeBranching` | `0.8` | 0 to 1. Higher means more junctions and dead ends. |
+| `mazeBranching` | `0.75` | 0 to 1. Higher means more junctions and dead ends. |
 | `auditGapSeconds` | `[8, 16]` | Seconds of maze time between popups, drawn at random from this range each time. |
 | `rushGapSeconds` | `[0.3, 0.3]` | Once a player reaches the exit early, the remaining audits come back to back with this short pause between them. |
 | `auditExhibits` | `5` | Digits shown per audit on leg 1 (3 to 9). |
 | `exhibitsPerLeg` | `1` | Extra digits per audit on each later leg (capped at 9). With an even count the "middle value" rule is skipped. |
-| `routeErrorLimit` | `10` | Route errors before the maze scrambles. `0` turns route penalties off. |
+| `routeErrorLimit` | `6` | Route errors before the maze scrambles. `0` turns route penalties off. |
 | `penalizeWallHits` | `true` | Wall hits count as route errors. |
 | `penalizeBacktracking` | `true` | Doubling back counts as a route error. |
 | `auditTimeLimitSeconds` | `6` | Seconds to answer each audit; running out is a strike. `0` = no clock. |
+| `auditExtraSeconds` | `{ middle: 4 }` | Extra seconds for the middle-value rule. |
 | `practiceAudits` | `3` | Practice audits before the official start. `0` = none (or open `index.html?skippractice`). |
 | `maxStrikes` | `3` | Strikes (wrong or timed out) per leg before that leg restarts. |
 | `caseKey` | see file | Symbol to digit mapping (each digit 0 to 9 once). |
@@ -138,6 +139,7 @@ To build locally (needs Node.js): `npm install`, then `npm run dist:win` (on Win
 
 ## Changelog
 
+- **v1.2.0 (in progress)** Maze branching 0.75 and route-error limit 6 by default. The exit is far more obvious: an opening in the outer wall, rolling beacon rings, a bright cell and a big EXIT / LOCKED EXIT plate outside the maze (the entrance gets an IN plate). Messages moved to the strip under the screen so they never cover the maze. The middle-value rule gets 4 extra seconds.
 - **v1.1.0** Release of everything since v1.0.1, plus: maze branching raised to 0.8 (more dead ends), and the case timer is driven by the game clock so it never stalls.
 - **v1.0.7** Each leg is harder: the maze grows 15% per leg and audits show one more exhibit per leg (5, 6, 7), both adjustable in setup. Esc pauses the game: the maze is hidden and the audit clock, case timer and leg times stop.
 - **v1.0.6** Code review. Fixed: the case timer on the side panel stayed at 00:00, and the audit countdown bar could stop drawing (both used the same internal name, so each overwrote the other). The setup panel now pauses the case timer and leg times too. Cleanup: one audit record feeds the stats and charts (removed duplicate counters), the fixed-code check lives in one place, unused sounds removed, and duplicate style rules merged. Case Closed shows "audits correct: X of Y".

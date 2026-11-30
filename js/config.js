@@ -23,7 +23,7 @@ window.GETAWAY_CONFIG = {
   mazeWidth: 31,
   mazeHeight: 25,
   // 0..1. Higher = more branches and dead ends (harder). 0 = long winding corridors.
-  mazeBranching: 0.8,
+  mazeBranching: 0.75,
   // Each later leg's maze is this much bigger in both directions (0.15 = 15% per leg).
   // With 31 x 25: leg 1 = 31 x 25, leg 2 = 36 x 29, leg 3 = 41 x 33. 0 = same size.
   mazeGrowthPerLeg: 0.15,
@@ -47,13 +47,15 @@ window.GETAWAY_CONFIG = {
   // Hitting a wall (one per key press) or turning back along your route (once per
   // retreat) is a route error. At the limit the current maze re-randomizes
   // (audit digits already earned are kept). 0 = no route penalties.
-  routeErrorLimit: 10,
+  routeErrorLimit: 6,
   penalizeWallHits: true,
   penalizeBacktracking: true,
 
   // ---- Audit clock ----
   // Seconds to answer each audit. Running out counts as a strike. 0 = no clock.
   auditTimeLimitSeconds: 6,
+  // Extra seconds for harder numpad rules (the middle value needs sorting in your head).
+  auditExtraSeconds: { middle: 4 },
 
   // ---- Practice ----
   // Practice audits (with explanations, no strikes) before the official start.

@@ -38,6 +38,7 @@
     { key: "auditGapSeconds", label: "Seconds between popups (min / max)", type: "range", min: 1, max: 120, step: 0.5 },
     { key: "rushGapSeconds", label: "Pause between back-to-back audits at a sealed exit (min / max)", type: "range", min: 0, max: 30, step: 0.1 },
     { key: "auditTimeLimitSeconds", label: "Seconds to answer each audit (0 = no clock)", type: "num", min: 0, max: 60, step: 0.5 },
+    { key: "auditExtraSeconds", label: "Extra seconds for the middle-value rule", type: "extra" },
     { key: "auditExhibits", label: "Exhibit digits per audit on leg 1", type: "int", min: 3, max: 9 },
     { key: "exhibitsPerLeg", label: "Extra exhibits on each later leg (max 9 total)", type: "int", min: 0, max: 3 },
     { key: "practiceAudits", label: "Practice audits before the start (0 = none)", type: "int", min: 0, max: 10 },
@@ -88,6 +89,7 @@
     else if (f.type === "bool") input = '<label class="set-switch"><input type="checkbox" id="' + id + '"' + (v ? " checked" : "") + "><span></span></label>";
     else if (f.type === "code") input = '<input class="set-input" type="text" inputmode="numeric" id="' + id + '" value="' + (v == null ? "" : v) + '" placeholder="random">';
     else if (f.type === "text") input = '<textarea class="set-input" id="' + id + '" rows="2">' + String(v || "").replace(/</g, "&lt;") + "</textarea>";
+    else if (f.type === "extra") input = '<input class="set-input num" type="number" id="' + id + '" min="0" max="30" step="0.5" value="' + ((v && v.middle) || 0) + '">';
     else if (f.type === "select") input = '<select class="set-input num" id="' + id + '">' + f.options.map((o) => "<option" + (o === v ? " selected" : "") + ">" + o + "</option>").join("") + "</select>";
     else if (f.type === "range") input =
       '<span class="set-pair"><input class="set-input num" type="number" id="' + id + '-a"' + attrs(f) + ' value="' + v[0] + '"> / ' +
@@ -115,6 +117,11 @@
         out[f.key] = n;
       } else if (f.type === "bool") out[f.key] = $(id).checked;
       else if (f.type === "select") out[f.key] = Number($(id).value);
+      else if (f.type === "extra") {
+        const n = Number($(id).value);
+        if (!Number.isFinite(n) || n < 0 || n > 30) return { error: f.label + ": enter 0 to 30 seconds." };
+        out[f.key] = Object.assign({}, current()[f.key], { middle: n });
+      }
       else if (f.type === "text") out[f.key] = $(id).value.trim();
       else if (f.type === "code") out[f.key] = $(id).value.trim() || null;
       else if (f.type === "range") {

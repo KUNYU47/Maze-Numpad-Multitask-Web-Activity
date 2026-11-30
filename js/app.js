@@ -159,7 +159,7 @@
   // ---------- RENDER HELPERS ----------
   function showOnly(name) {
     ["intro", "audit", "exitpanel", "closed", "failed", "ready"].forEach((k) => el[k].classList.toggle("hidden", k !== name));
-    if (name && name !== "audit") el.toast.classList.add("hidden");
+    if (name && name !== "audit") clearToast();
   }
 
   function renderRegister(printed) {
@@ -234,11 +234,17 @@
     el.lampExit.classList.toggle("on", roundDone());
   }
 
+  // Messages show in the strip under the screen, then it goes back to the controls hint.
+  const HINT = el.toast.textContent;
   function toast(msg, ms) {
     el.toast.textContent = msg;
-    el.toast.classList.remove("hidden");
+    el.toast.classList.remove("live"); void el.toast.offsetWidth; el.toast.classList.add("live");
     clearTimeout(S.toastTimer);
-    S.toastTimer = setTimeout(() => el.toast.classList.add("hidden"), ms || 2200);
+    S.toastTimer = setTimeout(clearToast, ms || 2600);
+  }
+  function clearToast() {
+    el.toast.textContent = HINT;
+    el.toast.classList.remove("live");
   }
 
   function fmtTime(ms) {
@@ -356,7 +362,9 @@
     el.auditFeedback.textContent = "AWAITING INPUT_";
     el.auditFeedback.className = "audit-feedback";
     S.auditShownAt = performance.now();
-    S.auditDeadline = timed && AUDIT_LIMIT ? S.auditShownAt + AUDIT_LIMIT * 1000 : null;
+    const extra = (a.criterion && (CFG.auditExtraSeconds || {})[a.criterion.id]) || 0;
+    S.auditLimitMs = (AUDIT_LIMIT + extra) * 1000;
+    S.auditDeadline = timed && AUDIT_LIMIT ? S.auditShownAt + S.auditLimitMs : null;
     el.clock.classList.toggle("hidden", !S.auditDeadline);
     updateClock(S.auditShownAt);
     showOnly("audit");
@@ -368,7 +376,7 @@
   function updateClock(now) {
     if (!S.auditDeadline) return;
     const left = Math.max(0, S.auditDeadline - now);
-    el.clockFill.style.width = (100 * left) / (AUDIT_LIMIT * 1000) + "%";
+    el.clockFill.style.width = (100 * left) / S.auditLimitMs + "%";
     el.clockText.textContent = (left / 1000).toFixed(1);
     el.clock.classList.toggle("low", left < 2000);
   }
