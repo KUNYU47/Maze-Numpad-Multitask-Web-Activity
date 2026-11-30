@@ -717,3 +717,36 @@ body {
 
 /* case closed: export + new case side by side */
 .closed-keys { display: flex; gap: 12px; justify-content: center; }
+
+/* ===================== HARDER CHECKS + NEW INTERRUPTS ===================== */
+/* human check: coloured symbols, clutter lines, speckled tiles */
+.tk-tile { overflow: hidden; background: radial-gradient(circle at 30% 30%, #2a1e12, #120c07 70%); }
+.tk-tile::before { content: ""; position: absolute; inset: 0; opacity: 0.35; pointer-events: none;
+  background-image: radial-gradient(rgba(255, 220, 170, 0.5) 0.6px, transparent 0.8px); background-size: 5px 5px; }
+.tk-tile .glyph { width: 30px; height: 30px; filter: drop-shadow(0 0 3px currentColor); }
+.tk-clutter { position: absolute; inset: 0; width: 100%; height: 100%; stroke-width: 1.6; opacity: 0.55; pointer-events: none; }
+.tk-target { display: inline-flex; }
+.tk-target .glyph { width: 28px; height: 28px; color: inherit; filter: drop-shadow(0 0 3px currentColor); }
+.tk-prompt b[style] { text-shadow: 0 0 6px currentColor; }
+/* digit answer row (ledger, plate) */
+.tk-digits { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; }
+.tk-dig { font-family: var(--display); font-size: 15px; padding: 7px 0; border-radius: 5px; cursor: pointer; color: var(--ink);
+  background: linear-gradient(180deg, #f4eedf, #d2c7ad); border: 1px solid #8f8470; box-shadow: 0 3px 0 #8a7e68; }
+.tk-dig:active { transform: translateY(2px); box-shadow: 0 1px 0 #8a7e68; }
+.task-area.waiting .tk-dig { opacity: 0.45; cursor: default; }
+.task-area.resolved .tk-dig { opacity: 0.4; }
+.task-area.resolved .tk-dig.answer { opacity: 1; box-shadow: 0 0 0 3px #3dbf6a; }
+/* ledger: a receipt-like VFD list */
+.tk-ledger { font-family: var(--crt); background: #1a120a; border-radius: 6px; padding: 6px 14px; box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.8); color: #b39a73; }
+.tk-lrow { display: flex; justify-content: space-between; font-size: 21px; letter-spacing: 2px; line-height: 1.15; }
+.tk-lrow b { font-weight: 400; color: var(--amber); text-shadow: 0 0 8px rgba(255, 180, 80, 0.8); min-width: 60px; text-align: right; }
+.tk-lrow.total { border-top: 1px dashed #5a4a36; margin-top: 4px; padding-top: 3px; }
+/* plate glimpse */
+.tk-plate { align-self: center; padding: 6px 18px 8px; border-radius: 8px; background: linear-gradient(180deg, #f7f1df, #ddd2b6); border: 3px solid #3b302a;
+  box-shadow: 0 0 0 2px #d8ccb0, 0 4px 0 #8a7e68; text-align: center; color: var(--ink); }
+.tk-plate small { display: block; font-family: var(--display); font-size: 8.5px; letter-spacing: 2px; color: #7d725e; }
+.tk-plate-digits { display: flex; gap: 6px; justify-content: center; font-family: var(--mono); font-size: 46px; line-height: 1.05; }
+.tk-plate-digits span { width: 34px; }
+.tk-plate.covered .tk-plate-digits span { color: transparent; background: #3b302a; border-radius: 3px; }
+.tk-plate.covered .tk-plate-digits span.asked { background: var(--orange); box-shadow: 0 0 10px rgba(255, 140, 40, 0.8); }
+.task-area.resolved .tk-plate .tk-plate-digits span.asked { color: var(--ink); background: #bfe8c9; }

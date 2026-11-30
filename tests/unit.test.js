@@ -334,12 +334,13 @@ test("audits work with 6, 7 and 9 exhibits (later legs); middle value is skipped
 // ---------------------------------------------------------------------------
 const TASKS = require("../js/tasks.js");
 
-test("human check: the matching tiles are exactly the solution, and only that selection passes", () => {
+test("human check: the tiles with the target shape AND colour are exactly the solution, and only that selection passes", () => {
   const rng = seeded(4242);
   for (let i = 0; i < 500; i++) {
     const t = TASKS.make("check", rng, null);
     assert.equal(t.tiles.length, 9);
-    const matching = t.tiles.map((x, k) => (x.symbol === t.symbol ? k : -1)).filter((k) => k >= 0);
+    const matching = t.tiles.map((x, k) => (x.symbol === t.symbol && x.ink === t.ink ? k : -1)).filter((k) => k >= 0);
+    assert.ok(t.tiles.some((x) => x.symbol === t.symbol && x.ink !== t.ink), "the same shape also appears in the other colour");
     assert.deepEqual(matching, t.solution);
     assert.equal(t.answer, matching.length);
     assert.ok(t.answer >= 2 && t.answer <= 5);
@@ -350,11 +351,11 @@ test("human check: the matching tiles are exactly the solution, and only that se
   }
 });
 
-test("distorted code: five characters with exactly one digit, which is the answer", () => {
+test("distorted code: six characters with exactly one digit, which is the answer", () => {
   const rng = seeded(77);
   for (let i = 0; i < 500; i++) {
     const t = TASKS.make("code", rng, null);
-    assert.match(t.solution, /^[ACDEFHJKLMNPRTUVWXY2-9]{5}$/);
+    assert.match(t.solution, /^[ACDEFHJKLMNPRTUWXY2-9]{6}$/);
     const digits = t.solution.match(/\d/g);
     assert.equal(digits.length, 1);
     assert.equal(Number(digits[0]), t.answer);
@@ -381,6 +382,8 @@ test("tasks can produce a required digit when possible, and refuse when not", ()
   for (let d = 1; d <= 5; d++) assert.equal(TASKS.make("check", rng, d).answer, d);
   for (let d = 2; d <= 9; d++) assert.equal(TASKS.make("code", rng, d).answer, d);
   for (let d = 1; d <= 4; d++) assert.equal(TASKS.make("stroop", rng, d).answer, d);
+  for (let d = 0; d <= 9; d++) assert.equal(TASKS.make("ledger", rng, d).answer, d);
+  for (let d = 0; d <= 9; d++) assert.equal(TASKS.make("plate", rng, d).answer, d);
   assert.equal(TASKS.make("check", rng, 7), null);
   assert.equal(TASKS.make("code", rng, 0), null);
   assert.equal(TASKS.make("stroop", rng, 9), null);
@@ -416,4 +419,27 @@ test("switch cost compares correct answers after a kind change with repeats, wit
   assert.equal(csv[2], "interrupt,2,1,numpad,correct,1200,repeat");
   assert.equal(csv[5], "interrupt,5,2,code,correct,5000,");
   assert.equal(csv[8], "leg,2,2,,restarts:2,70500,");
+});
+
+test("ledger: the closing balance is the running sum, stays 0-9, and mixes money in and out", () => {
+  const rng = seeded(808);
+  for (let i = 0; i < 500; i++) {
+    const t = TASKS.make("ledger", rng, null);
+    let bal = t.open;
+    for (const m of t.moves) { bal += m; assert.ok(bal >= 0 && bal <= 19); }
+    assert.equal(bal, t.answer);
+    assert.ok(t.answer >= 0 && t.answer <= 9 && t.moves.length === 4);
+    assert.ok(t.moves.some((m) => m < 0) && t.moves.some((m) => m > 0));
+    assert.ok(TASKS.check(t, t.answer) && TASKS.check(t, String(t.answer)) && !TASKS.check(t, (t.answer + 1) % 10));
+  }
+});
+
+test("plate glimpse: the answer is the digit at the asked position", () => {
+  const rng = seeded(606);
+  for (let i = 0; i < 300; i++) {
+    const t = TASKS.make("plate", rng, null);
+    assert.equal(t.digits.length, 6);
+    assert.equal(t.answer, t.digits[t.pos]);
+    assert.ok(TASKS.check(t, t.answer) && !TASKS.check(t, (t.answer + 1) % 10) && !TASKS.check(t, null));
+  }
 });

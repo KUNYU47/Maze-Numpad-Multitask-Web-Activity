@@ -9,7 +9,10 @@
   // ---- apply saved overrides before the game reads the config ----
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(STORE) || "{}") || {}; } catch (e) { saved = {}; }
-  Object.assign(window.GETAWAY_CONFIG, saved);
+  Object.keys(saved).forEach((k) => {
+    const d = DEFAULTS[k], v = saved[k];
+    window.GETAWAY_CONFIG[k] = d && v && typeof d === "object" && !Array.isArray(d) && typeof v === "object" ? Object.assign({}, d, v) : v;
+  });
 
   // FNV-1a hash, so the password isn't sitting in the page as plain text.
   function hash(str) {

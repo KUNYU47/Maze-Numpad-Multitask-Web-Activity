@@ -145,8 +145,17 @@ async function solveTask(kind) {
     return COLOR_NAMES.indexOf(t.ask === "ink" ? t.ink : t.word) + 1;
   }
   if (kind === "check") {
-    const t = await js(`({ target: document.querySelector(".tk-prompt svg").getAttribute("aria-label").split(" ")[0], tiles: [...document.querySelectorAll(".tk-tile")].map(b => b.dataset.sym) })`);
-    return t.tiles.map((sym, i) => (sym === t.target ? i : -1)).filter((i) => i >= 0);
+    const t = await js(`({ sym: document.querySelector(".tk-prompt").dataset.sym, ink: document.querySelector(".tk-prompt").dataset.ink, tiles: [...document.querySelectorAll(".tk-tile")].map(b => b.dataset.sym + "/" + b.dataset.ink) })`);
+    return t.tiles.map((x, i) => (x === t.sym + "/" + t.ink ? i : -1)).filter((i) => i >= 0);
+  }
+  if (kind === "ledger") {
+    return await js(`[...document.querySelectorAll(".tk-lrow[data-m]")].reduce((b, r) => b + Number(r.dataset.m), Number(document.getElementById("tk-ledger").dataset.open))`);
+  }
+  if (kind === "plate") {
+    // read the plate while it shows, then wait for the question to find the lit position
+    const digits = await js(`[...document.querySelectorAll(".tk-plate-digits span")].map(s => Number(s.textContent))`);
+    for (let i = 0; i < 60 && !(await js(`!!document.querySelector(".tk-plate-digits span.asked")`)); i++) await sleep(50);
+    return digits[await js(`[...document.querySelectorAll(".tk-plate-digits span")].findIndex(s => s.classList.contains("asked"))`)];
   }
   if (kind === "code") return await js("window.__GR().audit.solution");
 }
@@ -161,6 +170,10 @@ async function enterTask(kind, value, viaMouse) {
     await sleep(650);
     for (const i of value) { const d = Number(TILE_KEYS[i]); await press(String(d), "Numpad" + d, 96 + d, String(d)); await sleep(30); }
     return press("Enter", "Enter", 13, "\r");
+  }
+  if (kind === "ledger" || kind === "plate") {
+    if (viaMouse) return js(`document.querySelector('.tk-dig[data-n="${value}"]').click()`);
+    return press(String(value), "Digit" + value, 48 + value, String(value));
   }
   if (kind === "code") {
     await js(`document.getElementById("tk-input").focus()`);
@@ -557,7 +570,7 @@ try {
   if (want(12)) {
   console.log("12. New interrupt tasks: human check, distorted code, colour word");
   await fresh();
-  for (const kind of ["check", "code", "stroop"]) {
+  for (const kind of ["check", "code", "stroop", "ledger", "plate"]) {
     await js(`window.__GR().forceKind = "${kind}"; window.__GR().sinceAudit = 1e9`);
     check((await waitMode(["audit"], 3000)) === "audit" && (await js("window.__GR().audit.kind")) === kind, `${kind} task appears`);
     check((await js(`document.getElementById("audit-title").textContent`)).length > 3, "it has its own title");
@@ -568,7 +581,7 @@ try {
     await waitReady();
     const strikes0 = await js("window.__GR().strikes");
     const right = await solveTask(kind);
-    const wrong = kind === "stroop" ? (right % 4) + 1 : kind === "check" ? right.slice(1) : "ZZZZ9";
+    const wrong = kind === "stroop" ? (right % 4) + 1 : kind === "check" ? right.slice(1) : kind === "code" ? "ZZZZ9" : (right + 1) % 10;
     await enterTask(kind, wrong);
     await sleep(200);
     check((await js("window.__GR().strikes")) === strikes0 + 1, `a wrong ${kind} answer is a strike`);

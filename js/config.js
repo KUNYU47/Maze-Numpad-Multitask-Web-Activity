@@ -55,9 +55,9 @@ window.GETAWAY_CONFIG = {
   // How often each kind of interruption comes up (relative weights, 0 = never):
   //   numpad = the evidence-ID audit, check = human check (tick the box, pick the
   //   tiles), code = type a distorted code, stroop = colour word (ink vs word).
-  taskMix: { numpad: 2, check: 1, code: 1, stroop: 1 },
+  taskMix: { numpad: 2, check: 1, code: 1, stroop: 1, ledger: 1, plate: 1 },
   // Seconds to answer the other kinds (the numpad uses auditTimeLimitSeconds).
-  taskTimeSeconds: { check: 12, code: 12, stroop: 5 },
+  taskTimeSeconds: { check: 15, code: 15, stroop: 5, ledger: 10, plate: 8 },
 
   // ---- Audit clock ----
   // Seconds to answer each audit. Running out counts as a strike. 0 = no clock.
@@ -68,7 +68,7 @@ window.GETAWAY_CONFIG = {
   // ---- Practice ----
   // Practice audits (with explanations, no strikes) before the official start.
   // 0 = no practice. Facilitators can also skip it with index.html?skippractice
-  practiceAudits: 4,
+  practiceAudits: 6,
 
   // ---- Stakes ----
   // Strikes (wrong answers or running out of time) allowed per leg. Reaching this

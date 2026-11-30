@@ -90,7 +90,7 @@
     }
     return Object.assign(window.GR_AUDIT.make(target, exhibits), { kind: "numpad" });
   }
-  const TASK_TITLES = { numpad: "EVIDENCE-ID AUDIT", check: "HUMAN CHECK", code: "VERIFICATION CODE", stroop: "COLOUR CHECK" };
+  const TASK_TITLES = { numpad: "EVIDENCE-ID AUDIT", check: "HUMAN CHECK", code: "VERIFICATION CODE", stroop: "COLOUR CHECK", ledger: "LEDGER CHECK", plate: "PLATE GLIMPSE" };
   const explainTask = (a) => (a.kind === "numpad" ? window.GR_AUDIT.explain(a) : window.GR_TASKS.explain(a));
 
   // ---------- STATE ----------
@@ -813,9 +813,11 @@
   // Practice walks through each kind of interrupt once (numpad first), with a tip.
   const PRACTICE_TIPS = {
     numpad: "Read the rule, find the matching digit among the exhibits, then type it (top row or numpad) or click the keypad. \"Left-most\" reads from Exhibit A; \"middle value\" means by size; 0 is even.",
-    check: "Tick the box (or press Space), then select every tile with the symbol shown: keys 1-9 match the numpad layout. Watch for look-alikes. ENTER verifies. The number of tiles goes into the register.",
-    code: "Type the distorted code exactly and press ENTER. Letters are never B, G, I, O, Q, S or Z. The code's digit goes into the register.",
-    stroop: "Two questions take turns: WHAT COLOUR IS THE INK? (the colour you see) or WHAT DOES THE WORD SAY? (just read it). Press the number of that colour, 1-4."
+    check: "Tick the box (or press Space), then select every tile with the symbol shown IN THE COLOUR shown: the same shape in the other colour doesn't count, nor do look-alikes. Turned or flipped symbols still count. Keys 1-9 match the numpad layout; ENTER verifies. The number of tiles goes into the register.",
+    code: "Type the warped six-character code exactly and press ENTER. Letters are never B, G, I, O, Q, S, V or Z, and there is exactly one digit. That digit goes into the register.",
+    stroop: "Two questions take turns: WHAT COLOUR IS THE INK? (the colour you see) or WHAT DOES THE WORD SAY? (just read it). Press the number of that colour, 1-4.",
+    ledger: "Start from the opening balance, add what was RECEIVED and take away what was PAID OUT, in order. Press the closing balance (always 0-9).",
+    plate: "A number plate shows for under two seconds, then hides. Remember all six digits: you'll be asked for the one in the lit position (counted from the left)."
   };
   const PRACTICE_KINDS = KINDS.slice();
   const curTask = () => (S.mode === "practice" ? S.practice.audit : S.audit);
