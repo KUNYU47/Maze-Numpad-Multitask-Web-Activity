@@ -85,7 +85,9 @@
     if (task.kind === "code") return "The code was " + task.solution + ". Its digit, " + task.answer + ", goes into the register.";
     if (task.kind === "stroop") {
       const w = COLORS[task.word].name, k = COLORS[task.ink].name;
-      return "The word said " + w + " but was printed in " + k + ". The question asked for the " + (task.ask === "ink" ? "INK" : "WORD") + " colour: " + (task.ask === "ink" ? k : w) + " = " + task.answer + ".";
+      return task.ask === "ink"
+        ? "The ink was " + k + " (the word said " + w + ", which didn't matter): " + k + " = " + task.answer + "."
+        : "The word said " + w + " (its ink was " + k + ", which didn't matter): " + w + " = " + task.answer + ".";
     }
     return "";
   }
@@ -182,7 +184,9 @@
     const w = COLORS[task.word], k = COLORS[task.ink];
     box.innerHTML =
       '<div class="tk-title">Press 1-4 or click a colour.</div>' +
-      '<div class="tk-ask">ENTER THE NUMBER OF THE <b>' + (task.ask === "ink" ? "INK" : "WORD") + "</b> COLOUR</div>" +
+      '<div class="tk-ask" data-ask="' + task.ask + '">' + (task.ask === "ink"
+        ? "WHAT COLOUR IS THE <b>INK</b>?<small>ignore what the word says</small>"
+        : "WHAT DOES THE <b>WORD SAY</b>?<small>ignore the colour it is printed in</small>") + "</div>" +
       '<div class="tk-word" id="tk-word" data-word="' + w.name + '" data-ink="' + k.name + '" style="color:' + k.hex + '">' + w.name + "</div>" +
       '<div class="tk-options">' + COLORS.map((c, i) =>
         '<button class="tk-opt" data-n="' + (i + 1) + '"><b>' + (i + 1) + '</b><i style="background:' + c.hex + '"></i>' + c.name + "</button>").join("") + "</div>";

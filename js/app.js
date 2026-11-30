@@ -739,6 +739,9 @@
     $("st-rt").textContent = sum.correct ? (sum.meanCorrectMs / 1000).toFixed(2) + " s" : "--";
     $("st-attempts").textContent = S.stats.attempts;
     $("st-route").textContent = S.stats.wallHits + " wall \u00b7 " + S.stats.backtracks + " back \u00b7 " + S.stats.rescrambles + " scrambles";
+    const sc = window.GR_CHARTS.switchCost(S.auditLog);
+    $("st-switch").textContent = sc.costMs === null ? "--"
+      : (sc.costMs >= 0 ? "+" : "") + (sc.costMs / 1000).toFixed(2) + " s (" + (sc.switchMs / 1000).toFixed(2) + " vs " + (sc.repeatMs / 1000).toFixed(2) + ")";
     el.successMsg.textContent = CFG.successMessage || "";
     renderCharts(sum);
     renderRegister();
@@ -812,7 +815,7 @@
     numpad: "Read the rule, find the matching digit among the exhibits, then type it (top row or numpad) or click the keypad. \"Left-most\" reads from Exhibit A; \"middle value\" means by size; 0 is even.",
     check: "Tick the box (or press Space), then select every tile with the symbol shown: keys 1-9 match the numpad layout. Watch for look-alikes. ENTER verifies. The number of tiles goes into the register.",
     code: "Type the distorted code exactly and press ENTER. Letters are never B, G, I, O, Q, S or Z. The code's digit goes into the register.",
-    stroop: "Read the question: INK means the colour the word is printed in, WORD means what it says. Press 1-4. Practice has no strikes."
+    stroop: "Two questions take turns: WHAT COLOUR IS THE INK? (the colour you see) or WHAT DOES THE WORD SAY? (just read it). Press the number of that colour, 1-4."
   };
   const PRACTICE_KINDS = KINDS.slice();
   const curTask = () => (S.mode === "practice" ? S.practice.audit : S.audit);
@@ -908,6 +911,15 @@
   $("btn-begin").addEventListener("click", startBriefing);
   $("btn-begin-real").addEventListener("click", begin);
   $("btn-again").addEventListener("click", newCase);
+  $("btn-export").addEventListener("click", () => {
+    const csv = window.GR_CHARTS.resultsCsv(S.auditLog, S.legMs, S.legRestarts);
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "getaway-route-" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
   $("btn-retry").addEventListener("click", restartLeg);
   $("btn-next-round").addEventListener("click", (e) => { e.currentTarget.blur(); nextRound(); });
   $("btn-reset").addEventListener("click", (e) => {

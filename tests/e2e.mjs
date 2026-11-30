@@ -141,8 +141,8 @@ const TILE_KEYS = ["7", "8", "9", "4", "5", "6", "1", "2", "3"];
 const COLOR_NAMES = ["RED", "GREEN", "BLUE", "YELLOW"];
 async function solveTask(kind) {
   if (kind === "stroop") {
-    const t = await js(`({ word: document.getElementById("tk-word").dataset.word, ink: document.getElementById("tk-word").dataset.ink, ask: document.querySelector(".tk-ask b").textContent })`);
-    return COLOR_NAMES.indexOf(t.ask === "INK" ? t.ink : t.word) + 1;
+    const t = await js(`({ word: document.getElementById("tk-word").dataset.word, ink: document.getElementById("tk-word").dataset.ink, ask: document.querySelector(".tk-ask").dataset.ask })`);
+    return COLOR_NAMES.indexOf(t.ask === "ink" ? t.ink : t.word) + 1;
   }
   if (kind === "check") {
     const t = await js(`({ target: document.querySelector(".tk-prompt svg").getAttribute("aria-label").split(" ")[0], tiles: [...document.querySelectorAll(".tk-tile")].map(b => b.dataset.sym) })`);
@@ -275,6 +275,13 @@ try {
   const charts = await js(`({ legs: document.querySelectorAll("#chart-legs .ch-dot").length, audits: document.querySelectorAll("#chart-audits .ch-audit").length, logged: window.__GR().auditLog.length, count: document.getElementById("chart-audit-count").textContent })`);
   check(charts.legs === legs, `Case Closed shows one point per leg (${charts.legs})`);
   check(charts.audits === charts.logged && charts.audits > 0 && charts.count.includes(charts.logged + " PLAYED"), `Case Closed shows every audit played: ${JSON.stringify(charts)}`);
+  const sw = await js(`document.getElementById("st-switch").textContent`);
+  check(/^[+-]\d+\.\d\d s \(|^--$/.test(sw), `Case Closed shows the switch cost: ${sw}`);
+  const csv = await js(`(() => { let got = null; const orig = URL.createObjectURL; URL.createObjectURL = (b) => { got = b; return "blob:x"; };
+    HTMLAnchorElement.prototype.click = function () {}; document.getElementById("btn-export").click(); URL.createObjectURL = orig;
+    return got ? got.text() : null; })()`);
+  const csvLines = csv ? csv.split("\r\n").length : 0;
+  check(csvLines === charts.logged + legs + 2, `SAVE RESULTS gives a CSV with one row per interrupt and leg (${csvLines} lines)`);
   }
 
   if (want(2)) {

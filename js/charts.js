@@ -103,7 +103,33 @@
     return { total: audits.length, correct: c("correct"), wrong: c("wrong"), timeout: c("timeout"), meanCorrectMs: mean };
   }
 
-  const api = { legChart, auditChart, auditSummary, fmtClock, fmtSec };
+  // Task-switch cost: mean time of correct answers when the interrupt kind changed
+  // from the one before it in the same leg, against when it repeated.
+  function switchCost(audits) {
+    const sw = [], rep = [];
+    audits.forEach((a, i) => {
+      const prev = audits[i - 1];
+      if (!prev || prev.leg !== a.leg || !a.kind || a.verdict !== "correct") return;
+      (prev.kind === a.kind ? rep : sw).push(a.ms);
+    });
+    const mean = (xs) => (xs.length ? xs.reduce((s, v) => s + v, 0) / xs.length : null);
+    const s = mean(sw), r = mean(rep);
+    return { switchMs: s, repeatMs: r, nSwitch: sw.length, nRepeat: rep.length, costMs: s !== null && r !== null ? s - r : null };
+  }
+
+  // One row per interrupt plus one per leg, for the write-up (spreadsheet-ready).
+  function resultsCsv(audits, legMs, restarts) {
+    const rows = [["record", "n", "leg", "kind", "verdict", "ms", "switch"]];
+    audits.forEach((a, i) => {
+      const prev = audits[i - 1];
+      const sw = !prev || prev.leg !== a.leg ? "" : prev.kind === a.kind ? "repeat" : "switch";
+      rows.push(["interrupt", i + 1, a.leg, a.kind || "numpad", a.verdict, Math.round(a.ms), sw]);
+    });
+    legMs.forEach((ms, i) => rows.push(["leg", i + 1, i + 1, "", (restarts && restarts[i]) ? "restarts:" + restarts[i] : "", Math.round(ms), ""]));
+    return rows.map((r) => r.join(",")).join("\r\n") + "\r\n";
+  }
+
+  const api = { legChart, auditChart, auditSummary, switchCost, resultsCsv, fmtClock, fmtSec };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.GR_CHARTS = api;
 })(typeof window !== "undefined" ? window : globalThis);

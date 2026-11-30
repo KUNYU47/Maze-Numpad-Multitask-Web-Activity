@@ -393,3 +393,27 @@ test("every task has an explanation that names the answer", () => {
     assert.ok(TASKS.explain(t).includes(String(kind === "code" ? t.solution : t.answer)), kind);
   }
 });
+
+test("switch cost compares correct answers after a kind change with repeats, within a leg", () => {
+  const log = [
+    { leg: 1, kind: "numpad", verdict: "correct", ms: 1000 },
+    { leg: 1, kind: "numpad", verdict: "correct", ms: 1200 }, // repeat
+    { leg: 1, kind: "stroop", verdict: "correct", ms: 2000 }, // switch
+    { leg: 1, kind: "code", verdict: "wrong", ms: 9000 },     // wrong: not counted
+    { leg: 2, kind: "code", verdict: "correct", ms: 5000 },   // first of a leg: not counted
+    { leg: 2, kind: "check", verdict: "correct", ms: 3000 },  // switch
+  ];
+  const sc = CHARTS.switchCost(log);
+  assert.equal(sc.nRepeat, 1);
+  assert.equal(sc.nSwitch, 2);
+  assert.equal(sc.repeatMs, 1200);
+  assert.equal(sc.switchMs, 2500);
+  assert.equal(sc.costMs, 1300);
+  assert.equal(CHARTS.switchCost([]).costMs, null);
+  const csv = CHARTS.resultsCsv(log, [60000, 70500.4], [0, 2]).trim().split("\r\n");
+  assert.equal(csv[0], "record,n,leg,kind,verdict,ms,switch");
+  assert.equal(csv.length, 1 + log.length + 2);
+  assert.equal(csv[2], "interrupt,2,1,numpad,correct,1200,repeat");
+  assert.equal(csv[5], "interrupt,5,2,code,correct,5000,");
+  assert.equal(csv[8], "leg,2,2,,restarts:2,70500,");
+});
