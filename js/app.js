@@ -47,7 +47,7 @@
     auditTitle: $("audit-title"), failStamp: $("fail-stamp"), btnRetry: $("btn-retry")
   };
   // Rules text that depends on settings
-  const stakes = (AUDIT_LIMIT ? "You have " + AUDIT_LIMIT + " seconds per audit. A wrong answer or running out of time is a strike. " : "A wrong answer is a strike. ") +
+  const stakes = (AUDIT_LIMIT ? "Every interruption runs on a clock. A wrong answer or running out of time is a strike. " : "A wrong answer is a strike. ") +
     MAX_STRIKES + " strikes restart the current leg.";
   $("intro-stakes").textContent = stakes;
   $("ready-stakes").textContent = stakes;

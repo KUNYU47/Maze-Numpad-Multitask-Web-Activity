@@ -140,7 +140,6 @@
   }
 
   // ---------- browser: render, keyboard, reveal ----------
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const svg = (name) => (root.GR_SYMBOLS ? root.GR_SYMBOLS.svg(name) : name);
   const later = (box, task, ms, fn) => setTimeout(() => { if (box._task === task) fn(); }, ms);
   const digitRow = (from, to) => '<div class="tk-digits">' + Array.from({ length: to - from + 1 }, (_, i) =>
@@ -345,7 +344,7 @@
     if (task.kind === "plate") { const p = box.querySelector("#tk-plate"); if (p) p.classList.remove("covered"); }
   }
 
-  const api = { KINDS: ["check", "code", "stroop", "ledger", "plate"], COLORS, INKS, TILE_KEYS, make, check, explain, render, key, reveal, esc };
+  const api = { KINDS: ["check", "code", "stroop", "ledger", "plate"], make, check, explain, render, key, reveal };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.GR_TASKS = api;
 })(typeof window !== "undefined" ? window : globalThis);
