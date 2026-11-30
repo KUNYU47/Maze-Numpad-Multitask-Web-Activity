@@ -644,3 +644,72 @@ body {
 .exhibits.many .exhibit .digit { font-size: 60px; }
 .exhibits.lots .exhibit .digit { font-size: 48px; }
 .reg-digit { font-size: 36px; }
+
+/* ======================= UI CONSISTENCY PASS =======================
+   Type system:
+     --display (Michroma)  nameplates and labels printed on the plastic, buttons
+     --label   (Bahnschrift) instructions printed on the plastic
+     --crt     (VT323)     anything shown on a screen: CRT, VFD strips, readouts
+     --mono    (Share Tech Mono) the green LCDs only
+*/
+/* screens: every glowing display uses the terminal face */
+.term-title, .term-head, .crt-toast, .rule-text, .rule-note, .tk-word, .tk-ask, .cd-leg,
+.chart-box figcaption, .closed-grid .stats, .paused-box, .set-input, .tk-input, .reg-leg { font-family: var(--crt); }
+.term-title { font-size: clamp(34px, 4.6vw, 58px); letter-spacing: 6px; margin: 2px 0 12px; font-weight: 400; }
+.term-head { font-size: 20px; letter-spacing: 3px; }
+.term p { margin: 0 0 10px; }
+.term b { font-weight: 400; color: #e8fff0; text-shadow: 0 0 8px rgba(125, 255, 160, 0.9); }
+/* text screens sit on a near-opaque phosphor so the maze doesn't show through the words */
+.screen-overlay { background: radial-gradient(ellipse at 50% 45%, rgba(8, 26, 15, 0.95), rgba(2, 8, 4, 0.98)); }
+.failed-overlay { background: radial-gradient(ellipse at 50% 45%, rgba(46, 6, 2, 0.95), rgba(18, 2, 0, 0.98)); }
+/* plastic labels and buttons: the nameplate face */
+.key, .tk-opt, .crt-label-top, .crt-label-bottom .model, .exhibit .tag, .audit-strikes { font-family: var(--display); }
+.key { font-weight: 400; letter-spacing: 2px; font-size: 12px; }
+.key.big { font-size: 17px; letter-spacing: 4px; }
+.key.small { font-size: 10.5px; letter-spacing: 1.5px; }
+.numpad .pad-key { font-family: var(--display); font-size: 17px; }
+.crt-label-top, .crt-label-bottom { font-size: 10px; letter-spacing: 2.5px; font-weight: 400; }
+.crt-label-bottom .model { font-size: 9px; }
+.exhibit .tag { font-size: 8.5px; font-weight: 400; letter-spacing: 1.5px; }
+.exhibits.lots .exhibit .tag { font-size: 7.5px; letter-spacing: 0.5px; }
+.audit-strikes { font-size: 9px; letter-spacing: 1.5px; }
+/* the message strip under the screen is a small amber VFD */
+.crt-toast { font-size: 15px; letter-spacing: 2px; color: rgba(90, 58, 36, 0.75); }
+.crt-toast.live { font-size: 15px; padding: 1px 12px; }
+/* interrupt device: one-line header, VFD rule strip */
+.audit-head { white-space: nowrap; gap: 10px; font-size: 12px; letter-spacing: 2.5px; }
+#audit-title { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+.audit-num { font-family: var(--crt); font-size: 17px; letter-spacing: 2px; color: var(--plastic-lo); margin-left: 6px !important; }
+.audit-strikes { margin-left: 0; }
+.audit-rule { padding: 6px 10px 8px; background: #1a120a; box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.8); }
+.rule-label { font-family: var(--display); font-size: 8.5px; letter-spacing: 3px; color: #8a7e68; }
+.rule-text { font-size: 38px; font-weight: 400; letter-spacing: 3px; color: var(--amber); text-shadow: 0 0 10px rgba(255, 180, 80, 0.8); line-height: 1.05; }
+.rule-note { font-size: 16px; color: #b39a73; }
+.tk-title { font-family: var(--label); font-weight: 600; letter-spacing: 0.5px; font-size: 13px; color: var(--brown); }
+.tk-ask { font-size: 22px; letter-spacing: 3px; background: #1a120a; color: #b39a73; box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.8); }
+.tk-ask b { font-weight: 400; font-size: 26px; color: var(--amber); text-shadow: 0 0 8px rgba(255, 180, 80, 0.8); }
+.tk-word { font-weight: 400; font-size: 92px; line-height: 1; padding: 6px 0 2px; letter-spacing: 10px; box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.8); text-shadow: 0 0 12px currentColor; }
+.tk-opt { font-weight: 400; font-size: 11px; }
+.tk-opt b { font-family: var(--crt); font-weight: 400; font-size: 22px; }
+.tk-checkbox { font-family: var(--label); }
+/* rubber stamps don't sit on top of the text */
+.stamp { position: relative; z-index: 1; margin-bottom: 18px !important; }
+.closed-term .stamp { margin-bottom: 16px !important; }
+.failed-overlay .stamp { font-size: clamp(26px, 3.2vw, 40px); margin-bottom: 26px !important; }
+.success-msg { font-size: 18px !important; }
+/* setup panel scrollbar matches the device */
+.set-body { scrollbar-width: thin; scrollbar-color: var(--plastic-edge) transparent; }
+/* keys and buttons: bold condensed DIN-style caps read better than the wide face */
+.key, .tk-opt, .numpad .pad-key { font-family: var(--label); font-weight: 700; }
+.key { font-size: 13px; letter-spacing: 2px; }
+.key.big { font-size: 19px; letter-spacing: 4px; }
+.key.small { font-size: 11.5px; }
+.numpad .pad-key { font-size: 20px; letter-spacing: 0; }
+.tk-opt { font-size: 12.5px; }
+/* exhibit cards: drop the pin hole, the wide tag needs the room */
+.exhibit::before, .exhibits.many .exhibit::before { display: none; }
+.exhibit .tag { text-align: center; }
+/* text screens: a little tighter so the intro fits a laptop screen */
+.term { font-size: 18px; line-height: 1.3; }
+.term-title { font-size: clamp(32px, 4.2vw, 52px); margin-bottom: 8px; }
+.term-controls { margin: 10px 0 14px; font-size: 15px; }

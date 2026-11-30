@@ -366,7 +366,6 @@
     el.auditRuleLabel.textContent = overwriting ? "ENTER \u00b7 OVERWRITES " + slotName + " (NOW " + S.earned[S.round][i] + ")" : "ENTER";
     el.auditTitle.textContent = TASK_TITLES[S.audit.kind];
     showAuditCard(S.audit, !!AUDIT_LIMIT);
-    el.freeze.classList.remove("hidden");
     el.status.textContent = "FROZEN";
     setLamps();
     if (retry) window.GR_SOUND.reissue();
@@ -835,7 +834,7 @@
     S.practice.answered = false;
     S.auditLocked = false;
     const timed = AUDIT_LIMIT > 0 && i === PRACTICE - 1; // the last practice audit has the clock
-    el.auditTitle.textContent = "PRACTICE \u00b7 " + TASK_TITLES[kind];
+    el.auditTitle.textContent = "PRACTICE \u00b7 " + TASK_TITLES[kind].replace("EVIDENCE-ID ", "");
     el.auditNum.textContent = (i + 1) + " / " + PRACTICE;
     el.auditRuleLabel.textContent = "ENTER";
     showAuditCard(a, timed);

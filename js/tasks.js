@@ -105,7 +105,7 @@
   function renderCheck(task, box, api) {
     task.picked = new Set();
     box.innerHTML =
-      '<div class="tk-title">HUMAN CHECK <span>Suspects use bots. Prove you are a detective.</span></div>' +
+      '<div class="tk-title">Suspects use bots. Prove you are a detective.</div>' +
       '<button class="tk-checkbox" id="tk-box"><span class="tk-tick"></span><span>I am a human detective</span><span class="tk-brand">PRECINCT 475<br>VERIFY-O-MATIC</span></button>' +
       '<div class="tk-grid-wrap hidden" id="tk-gridwrap">' +
       '  <div class="tk-prompt">Select <b>every</b> tile showing ' + svg(task.symbol) + ' <span class="tk-sub">(keys 1-9 like the numpad, ENTER to verify)</span></div>' +
@@ -140,7 +140,7 @@
 
   function renderCode(task, box, api) {
     box.innerHTML =
-      '<div class="tk-title">VERIFICATION CODE <span>Type the code exactly as shown, then ENTER.</span></div>' +
+      '<div class="tk-title">Type the code exactly as shown, then press ENTER.</div>' +
       '<canvas class="tk-code" id="tk-code" width="420" height="110" aria-label="Distorted verification code"></canvas>' +
       '<form class="tk-code-form" id="tk-form" autocomplete="off"><input class="tk-input" id="tk-input" maxlength="8" spellcheck="false" autocapitalize="characters" aria-label="Code">' +
       '<button class="key orange" type="submit">SUBMIT</button></form>';
@@ -181,7 +181,7 @@
   function renderStroop(task, box, api) {
     const w = COLORS[task.word], k = COLORS[task.ink];
     box.innerHTML =
-      '<div class="tk-title">COLOUR CHECK <span>Keys 1-4 or click.</span></div>' +
+      '<div class="tk-title">Press 1-4 or click a colour.</div>' +
       '<div class="tk-ask">ENTER THE NUMBER OF THE <b>' + (task.ask === "ink" ? "INK" : "WORD") + "</b> COLOUR</div>" +
       '<div class="tk-word" id="tk-word" data-word="' + w.name + '" data-ink="' + k.name + '" style="color:' + k.hex + '">' + w.name + "</div>" +
       '<div class="tk-options">' + COLORS.map((c, i) =>
