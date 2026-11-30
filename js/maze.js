@@ -150,7 +150,7 @@ const api = (function () {
   // A label plate just outside the maze edge with an arrow pointing at the opening.
   function drawFlag(ctx, cx, cy, cs, side, text, color, ink, scale, dpr) {
     const dir = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1] }[side];
-    const fs = Math.max(15 * dpr, cs * 0.9) * scale;
+    const fs = Math.min(26 * dpr, Math.max(15 * dpr, cs * 0.9)) * scale;
     ctx.font = "bold " + Math.round(fs) + "px Consolas, monospace";
     const tw = ctx.measureText(text).width + fs * 0.8, th = fs * 1.35;
     // arrow from the plate to the opening

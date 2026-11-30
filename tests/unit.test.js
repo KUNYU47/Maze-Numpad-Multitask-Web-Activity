@@ -328,3 +328,68 @@ test("audits work with 6, 7 and 9 exhibits (later legs); middle value is skipped
     assert.equal(used.size, n % 2 ? 8 : 7, `all other rules used with ${n} exhibits`);
   }
 });
+
+// ---------------------------------------------------------------------------
+// Other interrupt tasks
+// ---------------------------------------------------------------------------
+const TASKS = require("../js/tasks.js");
+
+test("human check: the matching tiles are exactly the solution, and only that selection passes", () => {
+  const rng = seeded(4242);
+  for (let i = 0; i < 500; i++) {
+    const t = TASKS.make("check", rng, null);
+    assert.equal(t.tiles.length, 9);
+    const matching = t.tiles.map((x, k) => (x.symbol === t.symbol ? k : -1)).filter((k) => k >= 0);
+    assert.deepEqual(matching, t.solution);
+    assert.equal(t.answer, matching.length);
+    assert.ok(t.answer >= 2 && t.answer <= 5);
+    assert.ok(TASKS.check(t, [...t.solution].reverse()), "order of clicks doesn't matter");
+    assert.ok(!TASKS.check(t, t.solution.slice(1)), "missing a tile fails");
+    const extra = [0, 1, 2, 3, 4, 5, 6, 7, 8].find((k) => !t.solution.includes(k));
+    assert.ok(!TASKS.check(t, t.solution.concat([extra])), "an extra tile fails");
+  }
+});
+
+test("distorted code: five characters with exactly one digit, which is the answer", () => {
+  const rng = seeded(77);
+  for (let i = 0; i < 500; i++) {
+    const t = TASKS.make("code", rng, null);
+    assert.match(t.solution, /^[ACDEFHJKLMNPRTUVWXY2-9]{5}$/);
+    const digits = t.solution.match(/\d/g);
+    assert.equal(digits.length, 1);
+    assert.equal(Number(digits[0]), t.answer);
+    assert.ok(TASKS.check(t, " " + t.solution.toLowerCase() + " "), "case and spaces don't matter");
+    assert.ok(!TASKS.check(t, t.solution.slice(1)));
+  }
+});
+
+test("colour word: ink and word always differ, and the answer follows the question", () => {
+  const rng = seeded(5);
+  const asks = new Set();
+  for (let i = 0; i < 500; i++) {
+    const t = TASKS.make("stroop", rng, null);
+    assert.notEqual(t.word, t.ink);
+    assert.equal(t.answer, (t.ask === "ink" ? t.ink : t.word) + 1);
+    assert.ok(TASKS.check(t, t.answer) && !TASKS.check(t, (t.answer % 4) + 1));
+    asks.add(t.ask);
+  }
+  assert.equal(asks.size, 2, "asks for both INK and WORD");
+});
+
+test("tasks can produce a required digit when possible, and refuse when not", () => {
+  const rng = seeded(9);
+  for (let d = 1; d <= 5; d++) assert.equal(TASKS.make("check", rng, d).answer, d);
+  for (let d = 2; d <= 9; d++) assert.equal(TASKS.make("code", rng, d).answer, d);
+  for (let d = 1; d <= 4; d++) assert.equal(TASKS.make("stroop", rng, d).answer, d);
+  assert.equal(TASKS.make("check", rng, 7), null);
+  assert.equal(TASKS.make("code", rng, 0), null);
+  assert.equal(TASKS.make("stroop", rng, 9), null);
+});
+
+test("every task has an explanation that names the answer", () => {
+  const rng = seeded(31);
+  for (const kind of TASKS.KINDS) for (let i = 0; i < 50; i++) {
+    const t = TASKS.make(kind, rng, null);
+    assert.ok(TASKS.explain(t).includes(String(kind === "code" ? t.solution : t.answer)), kind);
+  }
+});

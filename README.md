@@ -23,7 +23,13 @@ A full mission takes about 5 minutes.
 
 1. Read the case briefing and press **START PRACTICE** (or Enter). Three **practice audits** follow, each with a short briefing and an explanation of the right answer (which exhibit and why). Practice has no strikes; the last practice audit runs on the clock. Then press **BEGIN TRACE** to start for real (the case timer starts here).
 2. Move the amber blip with the **arrow keys** or **WASD** from `IN` to the `EXIT`. Every maze puts them at random spots on **opposite edges** (left and right, or top and bottom), with the exit among the edge cells farthest from the start. Each maze has **exactly two routes** to the exit, of similar length and sharing as little as possible, so spotting one route doesn't make it easy.
-3. Without warning, an **Evidence-ID Audit** pops up and the maze freezes. Five exhibit digits are shown with a rule, for example *the highest digit*, *the right-most odd digit*, or *the digit that appears twice*. Type the answer on the top-row digits or the numpad (NumLock on or off), or click the on-screen keypad.
+3. Without warning, an **interruption** pops up and the maze freezes. There are four kinds, dealt in a shuffled mix (`taskMix`), and each correct answer prints one digit into the register:
+   - **Evidence-ID Audit (numpad)**, described below; the digit is the answer.
+   - **Human check:** tick "I am a human detective" (or press Space), then select every tile showing the given symbol (keys 1-9 match the numpad layout; look-alikes and rotated symbols are traps) and press ENTER. The digit is the number of matching tiles.
+   - **Verification code:** type a distorted code of letters and one digit, then ENTER. The digit is the one inside the code.
+   - **Colour check (Stroop):** a colour word printed in a different ink; press 1-4 for the INK colour or the WORD colour, whichever the question asks (it switches). The digit is that number.
+
+   The numpad audit: an **Evidence-ID Audit** pops up and the maze freezes. Five exhibit digits are shown with a rule, for example *the highest digit*, *the right-most odd digit*, or *the digit that appears twice*. Type the answer on the top-row digits or the numpad (NumLock on or off), or click the on-screen keypad.
    - **Correct:** the digit is printed into the **Code Register** and the maze unfreezes. Audits **keep coming until you reach the exit**. Once a leg's 4 slots are full, each new correct answer **overwrites the oldest slot** (A01, then A02, ...). A blinking orange bar marks the slot that will be overwritten next, and the audit says which slot it will replace. The code is whatever the register shows when you reach the exit.
    - **Wrong, or out of time:** each audit has a **6-second clock** (draining bar). A wrong answer or running out of time is a **strike**, then a new audit. **Three strikes restart the current leg** (new maze, that leg's register row cleared, strikes back to 0). Earlier legs' digits and marks are kept, and the case timer keeps running. Strikes count per leg.
 4. **Route errors.** Each one sets off an alarm: the screen glitches, the console shakes, the maze walls flash red and a loud static alarm sounds. Hitting a wall (once per key press, holding a key doesn't count again) or doubling back along your route (once per retreat, however many steps) is a route error, shown on the **Route Errors** meter. At 6 errors the trail is lost: the maze for that leg **scrambles** into a new one and you restart from `IN`. Audit digits you've earned are kept.
@@ -61,7 +67,9 @@ Rules are dealt like a **deck of cards**: each of the 8 rules is used once befor
 | `penalizeBacktracking` | `true` | Doubling back counts as a route error. |
 | `auditTimeLimitSeconds` | `6` | Seconds to answer each audit; running out is a strike. `0` = no clock. |
 | `auditExtraSeconds` | `{ middle: 4 }` | Extra seconds for the middle-value rule. |
-| `practiceAudits` | `3` | Practice audits before the official start. `0` = none (or open `index.html?skippractice`). |
+| `practiceAudits` | `4` | Practice interrupts before the official start, one of each kind. `0` = none (or open `index.html?skippractice`). |
+| `taskMix` | `{ numpad: 2, check: 1, code: 1, stroop: 1 }` | How often each kind of interrupt comes up. `0` turns a kind off. |
+| `taskTimeSeconds` | `{ check: 12, code: 12, stroop: 5 }` | Seconds to answer the other kinds (the numpad uses `auditTimeLimitSeconds`). |
 | `maxStrikes` | `3` | Strikes (wrong or timed out) per leg before that leg restarts. |
 | `caseKey` | see file | Symbol to digit mapping (each digit 0 to 9 once). |
 | `shuffleCaseKey` | `true` | Shuffle the key every run. |
@@ -106,6 +114,7 @@ js/maze.js               Maze generation (growing tree, far exit) and CRT render
 js/audit.js              Audit question generator
 js/route.js              Route-error tracker (wall hits, doubling back)
 js/charts.js             SVG charts for the Case Closed screen
+js/tasks.js              Human check, verification code and colour-word interrupts
 js/symbols.js            SVG glyphs for the Old Case Key
 js/sound.js              Synthesized sound effects (Web Audio)
 js/settings.js           Facilitator setup panel (gear button, saved per computer)
@@ -139,7 +148,7 @@ To build locally (needs Node.js): `npm install`, then `npm run dist:win` (on Win
 
 ## Changelog
 
-- **v1.2.0 (in progress)** Maze branching 0.75 and route-error limit 6 by default. The exit is far more obvious: an opening in the outer wall, rolling beacon rings, a bright cell and a big EXIT / LOCKED EXIT plate outside the maze (the entrance gets an IN plate). Messages moved to the strip under the screen so they never cover the maze. The middle-value rule gets 4 extra seconds.
+- **v1.2.0 (in progress)** Three new interrupt kinds besides the numpad: human check (tick box + tile grid), distorted verification code, and colour word (Stroop), mixed by `taskMix`, each with its own clock and explanation after a miss; practice now shows one of each. Maze branching 0.75 and route-error limit 6 by default. The exit is far more obvious: an opening in the outer wall, rolling beacon rings, a bright cell and a big EXIT / LOCKED EXIT plate outside the maze (the entrance gets an IN plate). Messages moved to the strip under the screen so they never cover the maze. The middle-value rule gets 4 extra seconds.
 - **v1.1.0** Release of everything since v1.0.1, plus: maze branching raised to 0.8 (more dead ends), and the case timer is driven by the game clock so it never stalls.
 - **v1.0.7** Each leg is harder: the maze grows 15% per leg and audits show one more exhibit per leg (5, 6, 7), both adjustable in setup. Esc pauses the game: the maze is hidden and the audit clock, case timer and leg times stop.
 - **v1.0.6** Code review. Fixed: the case timer on the side panel stayed at 00:00, and the audit countdown bar could stop drawing (both used the same internal name, so each overwrote the other). The setup panel now pauses the case timer and leg times too. Cleanup: one audit record feeds the stats and charts (removed duplicate counters), the fixed-code check lives in one place, unused sounds removed, and duplicate style rules merged. Case Closed shows "audits correct: X of Y".

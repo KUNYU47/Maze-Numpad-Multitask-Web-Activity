@@ -135,9 +135,58 @@ async function waitReady() {
   for (let k = 0; k < 100 && !(await js("performance.now() >= (window.__GR().inputReadyAt || 0)")); k++) await sleep(25);
 }
 
+// Solve a non-numpad task from what is on screen (the distorted code is a picture,
+// so for that one the test reads the expected text from the game).
+const TILE_KEYS = ["7", "8", "9", "4", "5", "6", "1", "2", "3"];
+const COLOR_NAMES = ["RED", "GREEN", "BLUE", "YELLOW"];
+async function solveTask(kind) {
+  if (kind === "stroop") {
+    const t = await js(`({ word: document.getElementById("tk-word").dataset.word, ink: document.getElementById("tk-word").dataset.ink, ask: document.querySelector(".tk-ask b").textContent })`);
+    return COLOR_NAMES.indexOf(t.ask === "INK" ? t.ink : t.word) + 1;
+  }
+  if (kind === "check") {
+    const t = await js(`({ target: document.querySelector(".tk-prompt svg").getAttribute("aria-label").split(" ")[0], tiles: [...document.querySelectorAll(".tk-tile")].map(b => b.dataset.sym) })`);
+    return t.tiles.map((sym, i) => (sym === t.target ? i : -1)).filter((i) => i >= 0);
+  }
+  if (kind === "code") return await js("window.__GR().audit.solution");
+}
+// Enter a task answer with the keyboard (or mouse for some).
+async function enterTask(kind, value, viaMouse) {
+  if (kind === "stroop") {
+    if (viaMouse) return js(`document.querySelector('.tk-opt[data-n="${value}"]').click()`);
+    return press(String(value), "Digit" + value, 48 + value, String(value));
+  }
+  if (kind === "check") {
+    await press(" ", "Space", 32, " ");
+    await sleep(650);
+    for (const i of value) { const d = Number(TILE_KEYS[i]); await press(String(d), "Numpad" + d, 96 + d, String(d)); await sleep(30); }
+    return press("Enter", "Enter", 13, "\r");
+  }
+  if (kind === "code") {
+    await js(`document.getElementById("tk-input").focus()`);
+    await send("Input.insertText", { text: String(value).toLowerCase() });
+    return press("Enter", "Enter", 13, "\r");
+  }
+}
+const kindCounts = {};
+
 // Answer the audit that is on screen correctly, via the next input method.
 async function answerCorrectly() {
   await waitReady();
+  const kind = await js("window.__GR().audit.kind");
+  kindCounts[kind] = (kindCounts[kind] || 0) + 1;
+  if (kind !== "numpad") {
+    const before = await js(`(() => { const S = window.__GR(); return { slot: S.auditSlot, row: S.earned[S.round].slice(), strikes: S.strikes, digit: S.audit.answer }; })()`);
+    const value = await solveTask(kind);
+    await enterTask(kind, value, methodIx++ % 2 === 1);
+    await sleep(200);
+    const row = await js(`window.__GR().earned[window.__GR().round].slice()`);
+    const expected = before.row.slice(); expected[before.slot] = before.digit;
+    check(JSON.stringify(row) === JSON.stringify(expected) && (await js("window.__GR().strikes")) === before.strikes,
+      `${kind} task answered ${JSON.stringify(value)} was accepted and logged digit ${before.digit} (row ${JSON.stringify(row)}, feedback: ${await js('document.getElementById("audit-feedback").textContent')})`);
+    await waitMode(["maze", "exit"], 3000);
+    return;
+  }
   const s = await screen();
   const ans = solveFromScreen(s.rule, s.digits);
   ruleCounts[s.rule] = (ruleCounts[s.rule] || 0) + 1;
@@ -232,6 +281,7 @@ try {
   console.log("2. Three strikes restart only the current leg");
   await fresh();
   check((await playLeg()) === "exit", "leg 1 completed");
+  await js(`window.__GR().forceKind = "numpad"`);
   const leg1 = await js(`window.__GR().earned[0].join("")`);
   await press("Enter", "Enter", 13, "\r");
   await sleep(300);
@@ -293,6 +343,7 @@ try {
   if (want(4)) {
   console.log("4. Stress: 64 more audits answered from the screen, rules dealt like a deck");
   await fresh();
+  await js(`window.__GR().forceKind = "numpad"`);
   ruleSequence.length = 0;
   for (let n = 0; n < 64; n++) {
     await js(`(() => { const S = window.__GR(); S.sinceAudit = 1e9; })()`);
@@ -328,6 +379,7 @@ try {
   if (want(6)) {
   console.log("6. Audit clock: running out of time is a strike");
   await fresh();
+  await js(`window.__GR().forceKind = "numpad"`);
   check((await waitMode(["audit"])) === "audit", "audit appears");
   const limit = await js("window.GETAWAY_CONFIG.auditTimeLimitSeconds");
   const shownBar = await js(`!document.getElementById("audit-timer").classList.contains("hidden")`);
@@ -349,8 +401,22 @@ try {
   await sleep(1200);
   await js(`document.getElementById("btn-begin").click()`);
   const n = await js("window.GETAWAY_CONFIG.practiceAudits");
+  const practiced = [];
   for (let k = 0; k < n; k++) {
     check((await js("window.__GR().mode")) === "practice", `practice audit ${k + 1} is shown`);
+    const pk = await js("window.__GR().practice.audit.kind");
+    practiced.push(pk);
+    if (pk !== "numpad") {
+      const v = await solveTask(pk === "code" ? "practice-code" : pk) ?? await js("window.__GR().practice.audit.solution");
+      await waitReady();
+      await enterTask(pk, v);
+      await sleep(250);
+      const fb = await js(`document.getElementById("audit-feedback").textContent`);
+      check(/CORRECT/.test(fb), `practice ${pk}: ${fb.slice(0, 70)}`);
+      await press("Enter", "Enter", 13, "\r");
+      await sleep(200);
+      continue;
+    }
     const s = await screen();
     const ans = solveFromScreen(s.rule, s.digits);
     const timed = await js(`!document.getElementById("audit-timer").classList.contains("hidden")`);
@@ -365,6 +431,7 @@ try {
     await press("Enter", "Enter", 13, "\r");
     await sleep(200);
   }
+  check(new Set(practiced).size === practiced.length && practiced.length >= 4, "practice shows each kind of interrupt once: " + practiced.join(", "));
   check((await js("window.__GR().mode")) === "ready", "practice ends on the READY screen");
   check((await js("window.__GR().startedAt")) === null, "the case timer has not started during practice");
   await press("Enter", "Enter", 13, "\r");
@@ -374,10 +441,12 @@ try {
 
   if (want(9)) {
   console.log("9. Answer timing: a key meant for the old exhibits never counts against the new ones");
+  // (numpad audits only)
   // Real bug: after a wrong answer the old exhibits stayed on screen until the new
   // audit swapped in. A player who then typed the right answer for what they could
   // see was judged against the NEW exhibits they hadn't seen yet: a false strike.
   await fresh();
+  await js(`window.__GR().forceKind = "numpad"`);
   let tried = 0;
   for (let round = 0; round < 6 && tried < 3; round++) {
     if ((await waitMode(["audit"], 8000)) !== "audit") break;
@@ -476,6 +545,34 @@ try {
   // later legs: bigger maze and more exhibits
   const sizes = await js(`(() => { const c = window.GETAWAY_CONFIG; return [0, 1, 2].map((r) => Math.round(c.mazeWidth * Math.pow(1 + c.mazeGrowthPerLeg, r))); })()`);
   check(sizes[1] > sizes[0] && sizes[2] > sizes[1], "each leg's maze is wider than the last: " + sizes.join(", "));
+  }
+
+  if (want(12)) {
+  console.log("12. New interrupt tasks: human check, distorted code, colour word");
+  await fresh();
+  for (const kind of ["check", "code", "stroop"]) {
+    await js(`window.__GR().forceKind = "${kind}"; window.__GR().sinceAudit = 1e9`);
+    check((await waitMode(["audit"], 3000)) === "audit" && (await js("window.__GR().audit.kind")) === kind, `${kind} task appears`);
+    check((await js(`document.getElementById("audit-title").textContent`)).length > 3, "it has its own title");
+    await answerCorrectly();
+    // wrong answer: a strike and the right answer is shown
+    await js("window.__GR().sinceAudit = 1e9");
+    await waitMode(["audit"], 3000);
+    await waitReady();
+    const strikes0 = await js("window.__GR().strikes");
+    const right = await solveTask(kind);
+    const wrong = kind === "stroop" ? (right % 4) + 1 : kind === "check" ? right.slice(1) : "ZZZZ9";
+    await enterTask(kind, wrong);
+    await sleep(200);
+    check((await js("window.__GR().strikes")) === strikes0 + 1, `a wrong ${kind} answer is a strike`);
+    check((await js(`document.getElementById("task-area").classList.contains("resolved")`)), `the right ${kind} answer is shown after a miss`);
+    await waitMode(["audit"], 3000);
+    // let the reissued task be answered correctly, then reset strikes for the next kind
+    while (await js("window.__GR().auditLocked")) await sleep(50);
+    await answerCorrectly();
+    await js("window.__GR().strikes = 0");
+  }
+  console.log("   kinds answered: " + JSON.stringify(kindCounts));
   }
 
   // The access code is not stored in this public repo: set GR_SETUP_CODE to run section 8.

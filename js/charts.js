@@ -84,7 +84,7 @@
       const sec = Math.min(a.ms / 1000, t.top);
       const y = yOf(sec), h = H - pad.b - y;
       const x = pad.l + slot * i + gap / 2;
-      svg += bar(x, y, bw, h, "ch-audit " + a.verdict, "Audit " + (i + 1) + " · leg " + a.leg + " · " + fmtSec(a.ms) + " · " + a.verdict);
+      svg += bar(x, y, bw, h, "ch-audit " + a.verdict, "Audit " + (i + 1) + " · leg " + a.leg + (a.kind ? " · " + a.kind : "") + " · " + fmtSec(a.ms) + " · " + a.verdict);
       if (mark[a.verdict]) svg += '<text class="ch-mark ' + a.verdict + '" x="' + (x + bw / 2) + '" y="' + (y - 3) + '" text-anchor="middle">' + mark[a.verdict] + "</text>";
     });
     if (o.limitSec) {

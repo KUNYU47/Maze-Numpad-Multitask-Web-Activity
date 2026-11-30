@@ -41,6 +41,7 @@
     roundEnd: $("round-end"), roundEndText: $("round-end-text"), codeEntry: $("code-entry"),
     codeDisplay: $("code-display"), finalPad: $("final-pad"), finalFeedback: $("final-feedback"),
     successMsg: $("success-msg"), failMsg: $("fail-msg"), paused: $("paused"),
+    numpadTask: $("numpad-task"), taskArea: $("task-area"), padSlot: $("pad-feedback-slot"), taskSlot: $("task-feedback-slot"),
     exhibits: $("exhibits"), routeMeter: $("route-meter"), routePanel: $("route-panel"),
     ready: $("ready"), clock: $("audit-timer"), clockFill: $("audit-timer-fill"), clockText: $("audit-timer-text"),
     auditTitle: $("audit-title"), failStamp: $("fail-stamp"), btnRetry: $("btn-retry")
@@ -63,6 +64,34 @@
   }
   el.routePanel.classList.toggle("hidden", ROUTE_LIMIT === 0);
   $("intro-rounds").textContent = ROUNDS;
+
+  // ---------- INTERRUPT KINDS ----------
+  // Kinds are dealt from a shuffled deck built from taskMix weights, so every kind
+  // comes up regularly; the same non-numpad kind never comes twice in a row.
+  const MIX = Object.assign({ numpad: 1 }, CFG.taskMix || {});
+  const KINDS = ["numpad"].concat(window.GR_TASKS.KINDS).filter((k) => (MIX[k] | 0) > 0);
+  if (!KINDS.length) KINDS.push("numpad");
+  let kindDeck = [], lastKind = null;
+  function nextKind() {
+    if (!kindDeck.length) {
+      KINDS.forEach((k) => { for (let i = 0; i < (MIX[k] | 0); i++) kindDeck.push(k); });
+      kindDeck = kindDeck.map((k) => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    }
+    let i = kindDeck.findIndex((k) => k === "numpad" || k !== lastKind);
+    if (i < 0) i = 0;
+    return (lastKind = kindDeck.splice(i, 1)[0]);
+  }
+  // Build one interrupt of a kind; falls back to the numpad audit when a kind can't
+  // produce the digit a fixed code needs.
+  function makeTask(kind, target, exhibits) {
+    if (kind !== "numpad") {
+      const t = window.GR_TASKS.make(kind, Math.random, target);
+      if (t) return t;
+    }
+    return Object.assign(window.GR_AUDIT.make(target, exhibits), { kind: "numpad" });
+  }
+  const TASK_TITLES = { numpad: "EVIDENCE-ID AUDIT", check: "HUMAN CHECK", code: "VERIFICATION CODE", stroop: "COLOUR CHECK" };
+  const explainTask = (a) => (a.kind === "numpad" ? window.GR_AUDIT.explain(a) : window.GR_TASKS.explain(a));
 
   // ---------- STATE ----------
   let S = null;
@@ -326,7 +355,8 @@
     const idx = auditIndex(S.round, i);
     // With a random code, each audit is built first and its answer becomes that code
     // digit, so every rule is always available. With a fixed code, the audit must hit it.
-    S.audit = window.GR_AUDIT.make(FIXED_CODE ? S.code[idx] : null, exhibitsFor(S.round));
+    const kind = (DEMO && S.forceKind) || (retry && S.audit ? S.audit.kind : nextKind());
+    S.audit = makeTask(kind, FIXED_CODE ? S.code[idx] : null, exhibitsFor(S.round));
     S.code[idx] = S.audit.answer;
     S.auditShownAt = performance.now();
     S.auditLocked = false;
@@ -334,7 +364,7 @@
     const slotName = "A" + String(i + 1).padStart(2, "0");
     el.auditNum.textContent = "L" + (S.round + 1) + " \u00b7 " + slotName;
     el.auditRuleLabel.textContent = overwriting ? "ENTER \u00b7 OVERWRITES " + slotName + " (NOW " + S.earned[S.round][i] + ")" : "ENTER";
-    el.auditTitle.textContent = "EVIDENCE-ID AUDIT";
+    el.auditTitle.textContent = TASK_TITLES[S.audit.kind];
     showAuditCard(S.audit, !!AUDIT_LIMIT);
     el.freeze.classList.remove("hidden");
     el.status.textContent = "FROZEN";
@@ -349,21 +379,31 @@
   const INPUT_GRACE_MS = 400;
 
   function showAuditCard(a, timed) {
-    buildExhibits(a.digits.length);
+    const pad = a.kind === "numpad";
     S.inputReadyAt = performance.now() + INPUT_GRACE_MS;
-    el.exhibits.classList.remove("resolved");
-    a.digits.forEach((d, k) => {
-      const box = $("ex-" + k);
-      box.textContent = d;
-      box.parentNode.classList.remove("answer");
-    });
-    el.auditRule.textContent = a.criterion.text;
-    el.auditNote.textContent = a.note ? "(" + a.note + ")" : "";
+    el.numpadTask.classList.toggle("hidden", !pad);
+    el.taskArea.classList.toggle("hidden", pad);
+    (pad ? el.padSlot : el.taskSlot).appendChild(el.auditFeedback);
+    if (pad) {
+      buildExhibits(a.digits.length);
+      el.exhibits.classList.remove("resolved");
+      a.digits.forEach((d, k) => {
+        const box = $("ex-" + k);
+        box.textContent = d;
+        box.parentNode.classList.remove("answer");
+      });
+      el.auditRule.textContent = a.criterion.text;
+      el.auditNote.textContent = a.note ? "(" + a.note + ")" : "";
+    } else {
+      el.taskArea.classList.remove("resolved");
+      window.GR_TASKS.render(a, el.taskArea, taskApi);
+    }
     el.auditFeedback.textContent = "AWAITING INPUT_";
     el.auditFeedback.className = "audit-feedback";
     S.auditShownAt = performance.now();
-    const extra = (a.criterion && (CFG.auditExtraSeconds || {})[a.criterion.id]) || 0;
-    S.auditLimitMs = (AUDIT_LIMIT + extra) * 1000;
+    const extra = pad ? (CFG.auditExtraSeconds || {})[a.criterion.id] || 0 : 0;
+    const secs = pad ? AUDIT_LIMIT + extra : (CFG.taskTimeSeconds || {})[a.kind] || AUDIT_LIMIT * 2;
+    S.auditLimitMs = secs * 1000;
     S.auditDeadline = timed && AUDIT_LIMIT ? S.auditShownAt + S.auditLimitMs : null;
     el.clock.classList.toggle("hidden", !S.auditDeadline);
     updateClock(S.auditShownAt);
@@ -399,18 +439,28 @@
   // Every audit verdict is logged to the console (F12) to help check reports.
   function logAudit(verdict, pressed) {
     const a = S.audit;
-    S.auditLog.push({ leg: S.round + 1, ms: performance.now() - S.auditShownAt, verdict });
-    console.log("[GetawayRoute] audit", verdict, { rule: a.criterion.id, exhibits: a.digits.join(""), answer: a.answer, pressed, ms: Math.round(performance.now() - S.auditShownAt) });
+    S.auditLog.push({ leg: S.round + 1, ms: performance.now() - S.auditShownAt, verdict, kind: a.kind });
+    console.log("[GetawayRoute] " + a.kind, verdict, { rule: a.criterion ? a.criterion.id : a.kind, shown: a.digits ? a.digits.join("") : a.solution, answer: a.answer, pressed, ms: Math.round(performance.now() - S.auditShownAt) });
   }
 
-  function answerAudit(k) {
+  // Hooks the non-numpad tasks use to answer, play sounds and respect the input grace.
+  const taskApi = {
+    submit: (value) => (S.mode === "practice" ? practiceAnswer(value) : answerAudit(value)),
+    sound: (name) => window.GR_SOUND[name] && window.GR_SOUND[name](),
+    ready: () => performance.now() >= (S.inputReadyAt || 0) && !S.auditLocked && !S.paused
+  };
+  const isCorrect = (a, value) => (a.kind === "numpad" ? Number(value) === a.answer : window.GR_TASKS.check(a, value));
+
+  // value: a digit for the numpad, or the task's own answer (tiles, code text, option).
+  function answerAudit(value) {
     if (S.mode !== "audit" || S.auditLocked) return;
     if (performance.now() < (S.inputReadyAt || 0)) return; // too soon: meant for the previous exhibits
-    const v = Number(k);
-    flashKey(el.auditPad, k);
+    if (S.audit.kind === "numpad") flashKey(el.auditPad, value);
     S.auditLocked = true;
-    logAudit(v === S.audit.answer ? "correct" : "wrong", v);
-    if (v === S.audit.answer) {
+    const ok = isCorrect(S.audit, value);
+    const v = S.audit.answer; // the digit this task puts in the register
+    logAudit(ok ? "correct" : "wrong", value);
+    if (ok) {
       const slot = S.auditSlot;
       const old = S.earned[S.round][slot];
       S.earned[S.round][slot] = v;
@@ -439,9 +489,9 @@
     window.GR_SOUND.wrong();
     const what = kind === "timeout" ? "TIME'S UP" : "MISMATCH";
     if (kind === "timeout") logAudit("timeout", null);
-    resolveExhibits(S.audit);
+    if (S.audit.kind === "numpad") resolveExhibits(S.audit); else window.GR_TASKS.reveal(S.audit, el.taskArea);
     el.auditFeedback.className = "audit-feedback bad";
-    const why = '<div class="why">ANSWER: ' + S.audit.answer + ". " + window.GR_AUDIT.explain(S.audit) + "</div>";
+    const why = '<div class="why">' + (S.audit.kind === "numpad" ? "ANSWER: " + S.audit.answer + ". " : "") + explainTask(S.audit) + "</div>";
     if (S.strikes >= MAX_STRIKES) {
       el.auditFeedback.innerHTML = "<div>" + what + " \u00b7 STRIKE " + S.strikes + " \u00b7 LEG SCRUBBED</div>" + why;
       setTimeout(() => { device.classList.remove("shake"); failLeg(); }, 2200);
@@ -453,6 +503,7 @@
   }
 
   function closeAudit() {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     S.mode = "maze";
     S.sinceAudit = 0;
     S.nextAuditIn = null;
@@ -728,6 +779,10 @@
     if (S.mode === "maze" && MOVES[e.key] && !/^Numpad/.test(e.code || "")) {
       e.preventDefault();
       move(MOVES[e.key][0], MOVES[e.key][1], e.repeat);
+    } else if ((S.mode === "audit" || S.mode === "practice") && curTask() && curTask().kind !== "numpad") {
+      if (S.mode === "practice" && S.practice.answered && e.key === "Enter") { e.preventDefault(); practiceNext(); return; }
+      if (e.target && e.target.tagName === "INPUT") return; // typing a code
+      if (!e.repeat && !S.auditLocked && window.GR_TASKS.key(curTask(), e, digit, el.taskArea, taskApi)) e.preventDefault();
     } else if (S.mode === "audit" && digit !== null) {
       e.preventDefault();
       if (!e.repeat) answerAudit(digit);
@@ -753,11 +808,15 @@
   });
 
   // ---------- PRACTICE ----------
-  const PRACTICE_TIPS = [
-    "Read the rule, find the matching digit among the exhibits, then type it (top row or numpad) or click the keypad. Practice has no strikes.",
-    "The rule changes every audit. \"Left-most\" reads from Exhibit A; \"middle value\" means by size, not position; 0 counts as even.",
-    "Now with the clock. In the real trace you get " + AUDIT_LIMIT + " seconds, and running out is a strike."
-  ];
+  // Practice walks through each kind of interrupt once (numpad first), with a tip.
+  const PRACTICE_TIPS = {
+    numpad: "Read the rule, find the matching digit among the exhibits, then type it (top row or numpad) or click the keypad. \"Left-most\" reads from Exhibit A; \"middle value\" means by size; 0 is even.",
+    check: "Tick the box (or press Space), then select every tile with the symbol shown: keys 1-9 match the numpad layout. Watch for look-alikes. ENTER verifies. The number of tiles goes into the register.",
+    code: "Type the distorted code exactly and press ENTER. Letters are never B, G, I, O, Q, S or Z. The code's digit goes into the register.",
+    stroop: "Read the question: INK means the colour the word is printed in, WORD means what it says. Press 1-4. Practice has no strikes."
+  };
+  const PRACTICE_KINDS = KINDS.slice();
+  const curTask = () => (S.mode === "practice" ? S.practice.audit : S.audit);
 
   function startBriefing() {
     window.GR_SOUND.unlock();
@@ -770,33 +829,35 @@
 
   function practiceShow() {
     const i = S.practice.index;
-    const a = practiceGen.make(null, BASE_EXHIBITS);
+    const kind = PRACTICE_KINDS[i % PRACTICE_KINDS.length];
+    const a = kind === "numpad" ? Object.assign(practiceGen.make(null, BASE_EXHIBITS), { kind }) : window.GR_TASKS.make(kind, Math.random, null);
     S.practice.audit = a;
     S.practice.answered = false;
     S.auditLocked = false;
     const timed = AUDIT_LIMIT > 0 && i === PRACTICE - 1; // the last practice audit has the clock
-    el.auditTitle.textContent = "PRACTICE AUDIT";
+    el.auditTitle.textContent = "PRACTICE \u00b7 " + TASK_TITLES[kind];
     el.auditNum.textContent = (i + 1) + " / " + PRACTICE;
     el.auditRuleLabel.textContent = "ENTER";
     showAuditCard(a, timed);
-    const tip = PRACTICE_TIPS[Math.min(i, PRACTICE_TIPS.length - 1)];
+    const tip = PRACTICE_TIPS[kind] + (timed ? " This one runs on the clock, as in the real trace." : "");
     el.auditFeedback.innerHTML = '<div class="coach"><b>BRIEFING ' + (i + 1) + "/" + PRACTICE + ".</b> " + tip + "</div>";
     window.GR_SOUND.interrupt();
   }
 
-  // digit = the player's answer, or null when the practice clock ran out.
-  function practiceAnswer(digit) {
+  // value = the player's answer, or null when the practice clock ran out.
+  function practiceAnswer(value) {
     if (S.mode !== "practice" || S.practice.answered) return;
     const a = S.practice.audit;
-    if (digit !== null) flashKey(el.auditPad, digit);
+    if (value !== null && a.kind === "numpad") flashKey(el.auditPad, value);
     S.practice.answered = true;
     S.auditLocked = true;
-    const ok = digit !== null && Number(digit) === a.answer;
-    const head = ok ? "CORRECT." : digit === null ? "TIME'S UP. In the trace this is a strike." : "NOT QUITE: the answer is " + a.answer + ".";
+    const ok = value !== null && isCorrect(a, value);
+    const head = ok ? "CORRECT." : value === null ? "TIME'S UP. In the trace this is a strike." : a.kind === "numpad" ? "NOT QUITE: the answer is " + a.answer + "." : "NOT QUITE.";
+    if (!ok && a.kind !== "numpad") window.GR_TASKS.reveal(a, el.taskArea);
     if (ok) window.GR_SOUND.correct(); else window.GR_SOUND.wrong();
     const last = S.practice.index >= PRACTICE - 1;
     el.auditFeedback.className = "audit-feedback " + (ok ? "ok" : "bad");
-    el.auditFeedback.innerHTML = '<div class="coach"><b>' + head + "</b> " + window.GR_AUDIT.explain(a) +
+    el.auditFeedback.innerHTML = '<div class="coach"><b>' + head + "</b> " + explainTask(a) +
       '<button class="key small orange practice-next" id="btn-practice-next">' + (last ? "FINISH PRACTICE" : "NEXT") + " \u25b8</button></div>";
   }
 
@@ -824,6 +885,7 @@
   function setPaused(on, showScreen) {
     const now = performance.now();
     if (on && !S.paused) {
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       S.paused = true;
       S.pausedAt = now;
     } else if (!on && S.paused) {
