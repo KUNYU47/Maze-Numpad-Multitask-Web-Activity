@@ -11,7 +11,7 @@ window.GETAWAY_CONFIG = {
   // mark (symbol) at the exit that decodes to one more digit.
   // Final code = [round 1 audit digits][round 1 mark][round 2 audit digits][round 2 mark] ...
   rounds: 3,
-  auditsPerRound: 4,
+  auditsPerRound: 5,
 
   // Fixed code instead of a random one (digits only, length must equal
   // rounds * (auditsPerRound + 1), e.g. "4719238065"). null = new random code every run.
@@ -90,7 +90,7 @@ window.GETAWAY_CONFIG = {
 
   // ---- Text ----
   successMessage:
-    "Route confirmed. The suspect doubled back to the precinct and stashed something before fleeing. Search the EVIDENCE DESK for your next lead.",
+    "Route confirmed. The suspect stashed something inside a locker before fleeing. The code you just entered is correct. Search the EVIDENCE DESK for your next lead.",
   failMessage:
     "Three strikes on this leg. Evidence Records has pulled the trace and this leg starts over on a new route. Earlier legs are kept.",
 

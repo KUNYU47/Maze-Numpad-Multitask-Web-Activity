@@ -208,8 +208,8 @@ async function answerCorrectly() {
   const wantN = await js(`(() => { const c = window.GETAWAY_CONFIG, S = window.__GR(); return S.mode === "practice" ? c.auditExhibits : Math.min(9, c.auditExhibits + c.exhibitsPerLeg * S.round); })()`);
   check(s.digits.length === wantN, `audit shows ${wantN} exhibits on this leg (got ${s.digits.length})`);
   const method = methods[methodIx++ % methods.length];
-  const before = await js(`(() => { const S = window.__GR(); return { slot: S.auditSlot, row: S.earned[S.round].slice(), answered: S.answered[S.round] }; })()`);
-  check(before.slot === before.answered % 4, `audit targets slot A0${before.answered % 4 + 1} (oldest first)`);
+  const before = await js(`(() => { const S = window.__GR(); return { slot: S.auditSlot, row: S.earned[S.round].slice(), answered: S.answered[S.round], per: window.GETAWAY_CONFIG.auditsPerRound }; })()`);
+  check(before.slot === before.answered % before.per, `audit targets slot A0${before.answered % before.per + 1} (oldest first)`);
   await enterDigit(ans, method);
   await sleep(150);
   const after = await screen();
@@ -271,9 +271,10 @@ try {
       check((await js("window.__GR().round")) === r + 1, `Enter starts leg ${r + 2}`);
     }
   }
+  const per = await js("window.GETAWAY_CONFIG.auditsPerRound");
   const code = await js(`window.__GR().code.join("")`);
   const shown = await js(`window.__GR().earned.map(r => r.join(""))`);
-  check(shown.every((row, r) => row === code.slice(r * 5, r * 5 + 4)), "register digits match the code");
+  check(shown.every((row, r) => row === code.slice(r * (per + 1), r * (per + 1) + per)), "register digits match the code");
   const boxes = await js(`document.querySelectorAll("#code-display .cd-box").length`);
   check(boxes === code.length, `final screen shows ${code.length} boxes (got ${boxes})`);
   // wrong code first, then the right one via the numpad with NumLock off
@@ -518,10 +519,10 @@ try {
     await arrow(st);
     await sleep(30);
   }
-  check((await js("window.__GR().earned[0].length")) < 4 && (await js("window.__GR().rush")), "reached the sealed exit with audits still to do");
+  check((await js("window.__GR().earned[0].length < window.GETAWAY_CONFIG.auditsPerRound")) && (await js("window.__GR().rush")), "reached the sealed exit with audits still to do");
   const rushGap = await js("window.GETAWAY_CONFIG.rushGapSeconds[1]");
   let gaps = [];
-  for (let k = 0; k < 4 && (await js("window.__GR().mode")) !== "exit"; k++) {
+  for (let k = 0; k < 8 && (await js("window.__GR().mode")) !== "exit"; k++) {
     const t0 = Date.now();
     if ((await waitMode(["audit", "exit"], 5000)) !== "audit") break;
     gaps.push((Date.now() - t0) / 1000);
